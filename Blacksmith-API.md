@@ -76,11 +76,11 @@ blacksmith.utils.postConsoleAndNotification("BLACKSMITH", "Required message");
 
 // With all parameters
 blacksmith.utils.postConsoleAndNotification(
-    strModuleName = "BLACKSMITH", // Module title for styling (mandatory)
-    message,                        // The message to display (mandatory)
-    result = "",                    // data/object to show in console (optional)
-    blnDebug = false,              // true for debug, false for system (defaults to false)
-    blnNotification = false         // Show as UI notification
+    strModuleName = "BLACKSMITH", // Module name for styling (optional)
+    message,                      // The message to display (mandatory)
+    result = "",                  // data/object to show in console (optional)
+    blnDebug = false,            // true for debug, false for system (defaults to false)
+    blnNotification = false       // Show as UI notification
 );
 ```
 
@@ -181,14 +181,17 @@ if (blacksmith) {
 ```
 
 ### Dependency Benefits
-Since **Blacksmith is a dependency** on all Coffee Pub modules, these safe settings functions are **automatically available** to all of them without additional imports:
+Since **Blacksmith is a dependency** on all Coffee Pub modules, these safe settings functions are **automatically available** to all of them through the Blacksmith API:
 
 ```javascript
-// In any Coffee Pub module (no import needed!)
+// In any Coffee Pub module - access through the Blacksmith API
 Hooks.once('ready', async () => {
-    // Safe settings access - automatically available through dependency!
-    const featureEnabled = window.getSettingSafely('my-module', 'featureEnabled', false);
-    const soundEnabled = window.getSettingSafely('my-module', 'soundEnabled', true);
+    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    if (!blacksmith) return;
+    
+    // Safe settings access through the Blacksmith API
+    const featureEnabled = blacksmith.utils.getSettingSafely('my-module', 'featureEnabled', false);
+    const soundEnabled = blacksmith.utils.getSettingSafely('my-module', 'soundEnabled', true);
     
     if (featureEnabled) {
         initializeFeature();
