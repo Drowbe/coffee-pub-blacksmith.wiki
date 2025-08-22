@@ -5,6 +5,9 @@ Coffee Pub Blacksmith serves as the central hub for all Coffee Pub modules, prov
 
 ## Table of Contents
 - [Getting Started](#getting-started)
+- [API Availability and Timing](#api-availability)
+  - [Safe API Usage Patterns](#safe-usage-patterns)
+  - [Common Crashes and Fixes](#common-crashes)
 - [API Methods](#api-methods)
   - [Module Management](#module-management)
   - [Global Utilities](#global-utilities)
@@ -58,6 +61,59 @@ Hooks.once('init', async function() {
     });
 });
 ```
+
+## API Availability and Timing {#api-availability}
+
+**CRITICAL**: The Blacksmith API is not immediately available when your module loads. You must check availability before using any functions to prevent crashes.
+
+### When the API is Available:
+- ✅ During the `ready` hook
+- ✅ After the `blacksmithUpdated` hook fires
+- ✅ When `blacksmith?.utils?.getSettingSafely` returns a function
+
+### When the API is NOT Available:
+- ❌ During the `init` hook
+- ❌ During the `setupGame` hook  
+- ❌ Before Blacksmith has finished initializing
+
+### Safe API Usage Patterns {#safe-usage-patterns}
+
+**ALWAYS check availability before using the API:**
+
+```javascript
+// SAFE PATTERN - Use this
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+if (blacksmith?.utils?.getSettingSafely) {
+    // API is ready - safe to use
+    const value = blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
+} else {
+    // API not ready - use fallback
+    const value = defaultValue;
+}
+```
+
+**NEVER do this (will crash):**
+```javascript
+// UNSAFE - Will crash if API not ready
+const value = blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
+```
+
+### Common Crashes and Fixes {#common-crashes}
+
+**Error: `blacksmith.utils.getSettingSafely is not a function`**
+
+**Cause:** Trying to use the API before it's initialized
+**Fix:** Add null checks and use proper hook timing
+
+**Error: `Cannot read property 'utils' of undefined`**
+
+**Cause:** Blacksmith module not found or not loaded
+**Fix:** Check if Blacksmith is installed and active
+
+**Error: `TypeError: undefined. blacksmith.utils.getSettingSafely is not a function`**
+
+**Cause:** Accessing the API during the wrong Foundry lifecycle phase
+**Fix:** Use the `ready` hook instead of `setupGame` or `init` for API access
 
 ## API Methods {#api-methods}
 
@@ -441,25 +497,98 @@ try {
 ## Testing {#testing}
 You can test the Blacksmith API integration directly in your browser's console:
 
+### Basic API Availability Test
 ```javascript
-// Basic API availability test
+// Check if Blacksmith API is available
 const api = game.modules.get('coffee-pub-blacksmith')?.api;
-console.log(api); // Should show all available API methods
-
-// Test utility functions
-const utils = api?.utils;
-utils?.postConsoleAndNotification("TEST", "Test Message", "", true, false);
-utils?.formatTime(3600000); // Should show "01:00:00"
-
-// Test ModuleManager
-console.log(api?.ModuleManager?.registeredModules);
-console.log(api?.version); // Should show current API version
+console.log('Blacksmith API:', api); // Should show all available API methods
 ```
+
+### Test Utility Functions
+```javascript
+// Test the postConsoleAndNotification function
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+if (blacksmith?.utils) {
+    blacksmith.utils.postConsoleAndNotification("TEST", "Testing Blacksmith Integration", "", true, false);
+    console.log('✅ postConsoleAndNotification working');
+} else {
+    console.log('❌ Utils not available');
+}
+
+// Test formatTime function
+if (blacksmith?.utils?.formatTime) {
+    const formatted = blacksmith.utils.formatTime(3600000); // Should show "01:00:00"
+    console.log('✅ formatTime working:', formatted);
+}
+```
+
+### Test Safe Settings Access
+```javascript
+// Test getSettingSafely function
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+if (blacksmith?.utils) {
+    const testValue = blacksmith.utils.getSettingSafely('coffee-pub-blacksmith', 'defaultCardTheme', 'fallback');
+    console.log('✅ getSettingSafely working, value:', testValue);
+} else {
+    console.log('❌ Utils not available');
+}
+```
+
+### Test BLACKSMITH Object Access
+```javascript
+// Check if BLACKSMITH object is populated
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+if (blacksmith?.BLACKSMITH) {
+    console.log('✅ BLACKSMITH object available');
+    console.log('Theme choices:', blacksmith.BLACKSMITH.arrThemeChoices);
+    console.log('Sound choices:', blacksmith.BLACKSMITH.arrSoundChoices);
+} else {
+    console.log('❌ BLACKSMITH object not available');
+}
+```
+
+### Test Module Registration
+```javascript
+// Check if your module is registered
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+if (blacksmith?.ModuleManager) {
+    console.log('✅ ModuleManager available');
+    console.log('Registered modules:', blacksmith.ModuleManager.registeredModules);
+} else {
+    console.log('❌ ModuleManager not available');
+}
+```
+
+### One-Liner Quick Test
+```javascript
+// Quick comprehensive test - copy and paste this entire block
+(() => {
+    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    if (!blacksmith) return console.log('❌ Blacksmith not found');
+    
+    console.log('✅ Blacksmith API found');
+    console.log('✅ Utils available:', !!blacksmith.utils);
+    console.log('✅ BLACKSMITH object:', !!blacksmith.BLACKSMITH);
+    console.log('✅ ModuleManager:', !!blacksmith.ModuleManager);
+    
+    // Test a utility function
+    if (blacksmith.utils?.postConsoleAndNotification) {
+        blacksmith.utils.postConsoleAndNotification("TEST", "Integration Test Successful!", "", true, false);
+        console.log('✅ All systems working!');
+    }
+})();
+```
+
+**What to Look For:**
+- **✅ Success**: You should see styled console messages and no errors
+- **❌ Errors**: Check if Blacksmith is installed, active, and loaded
+- **Empty objects**: Choice arrays might be empty if accessed too early (use the `blacksmithUpdated` hook instead)
 
 **Common Issues:**
 - If `api` is undefined, ensure Blacksmith is installed and active
 - If `utils` methods return undefined, check if UtilsManager is initialized
 - If ModuleManager shows empty Maps, verify modules are registered during initialization
+- If choice arrays are empty, you may be testing too early in the Foundry lifecycle
 
 ### Stats API {#stats-api}
 The Stats API provides access to both player and combat statistics tracked by Blacksmith. This API allows other modules to retrieve and analyze player performance, combat data, and notable moments.
