@@ -76,10 +76,10 @@ blacksmith.utils.postConsoleAndNotification("BLACKSMITH", "Required message");
 
 // With all parameters
 blacksmith.utils.postConsoleAndNotification(
-    strModuleTitle = "BLACKSMITH", // Module title for styling (optional)
+    strModuleName = "BLACKSMITH", // Module title for styling (mandatory)
     message,                        // The message to display (mandatory)
-    result = "",                    // Optional data to show in console
-    blnDebug = false,              // Is this a debug message (defaults to false)
+    result = "",                    // data/object to show in console (optional)
+    blnDebug = false,              // true for debug, false for system (defaults to false)
     blnNotification = false         // Show as UI notification
 );
 ```
