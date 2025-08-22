@@ -157,7 +157,24 @@ blacksmith.utils.getPortraitImage(actor);
 
 // Sound management
 blacksmith.utils.playSound(sound, volume = 0.7, loop = false, broadcast = true);
+
+// Safe settings access
+blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
+blacksmith.utils.setSettingSafely(moduleId, settingKey, value);
 ```
+
+**Complete List of Available Utils:**
+- `postConsoleAndNotification()` - Console logging and notifications
+- `formatTime()` - Time formatting utilities
+- `generateFormattedDate()` - Date formatting
+- `trimString()` - String truncation
+- `toSentenceCase()` - Text case conversion
+- `getActorId()` - Get actor ID by name
+- `getTokenImage()` - Get token image
+- `getPortraitImage()` - Get actor portrait
+- `playSound()` - Sound playback
+- `getSettingSafely()` - Safe settings access ✅
+- `setSettingSafely()` - Safe settings modification ✅
 
 #### Safe Settings Access
 Blacksmith provides robust, timing-safe functions for accessing FoundryVTT settings that prevent startup crashes:
@@ -168,10 +185,9 @@ const value = blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultVal
 
 // Safe settings setter - won't crash if settings aren't registered yet
 const success = blacksmith.utils.setSettingSafely(moduleId, settingKey, value);
-
-// Cached settings getter with expiration
-const cachedValue = blacksmith.utils.getCachedSetting(settingKey, defaultValue);
 ```
+
+**✅ FULLY FUNCTIONAL**: These functions are properly exposed through the API and ready for use.
 
 **Why Use Safe Settings Access?**
 - **Prevents startup crashes** from "not a registered game setting" errors
@@ -750,6 +766,8 @@ const synonyms = await getAvailableSynonyms();
 The system includes mappings for weapons, equipment, commodities, containers, consumables, and sundries. You can customize the mapping by modifying `resources/item-mapping.json`.
 
 ## Recent Improvements and Fixes {#recent-improvements}
+
+
 
 ### Global Variable Sharing System {#global-variable-sharing}
 The global variable sharing system has been significantly improved to ensure reliable data access across all Coffee Pub modules:
