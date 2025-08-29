@@ -95,8 +95,6 @@ The HookManager uses destructured parameters, so the order doesn't matter as lon
 - **Dedupe**: `key` prevents duplicate registrations
 - **Batch cleanup**: `context` enables group removal
 
-***
-
 **Usage Examples**:
 
 ```javascript
@@ -152,6 +150,9 @@ const welcomeHookId = blacksmithHookManager.registerHook({
 });
 ```
 
+***
+
+
 ### **ModuleManager - Module Registration System**
 **Purpose**: Register your module with Blacksmith and check feature availability
 
@@ -185,6 +186,8 @@ if (blacksmithModuleManager.isModuleActive('coffee-pub-blacksmith')) {
 const myFeatures = blacksmithModuleManager.getModuleFeatures('my-awesome-module');
 console.log('My module features:', myFeatures);
 ```
+
+***
 
 ### **Utils - Utility Functions**
 **Purpose**: Access to Blacksmith's utility functions for common operations
@@ -240,6 +243,9 @@ if (blacksmithUtils.COFFEEPUB.VERSION >= '12.0.0') {
 }
 ```
 
+***
+
+
 ### **Stats API - Statistics and Analytics**
 **Purpose**: Access to Blacksmith's statistics and tracking systems
 
@@ -268,6 +274,8 @@ blacksmithStats.recordEvent('my-module', 'feature-used', {
 const allStats = blacksmithStats.getAllStats();
 console.log('Available statistics:', allStats);
 ```
+
+***
 
 ## **Integration Patterns**
 
@@ -304,6 +312,8 @@ const hookId = blacksmith.HookManager.registerHook({
 });
 ```
 
+***
+
 ### **Feature Detection Pattern**
 ```javascript
 // Check what features are available
@@ -326,6 +336,8 @@ if (await BlacksmithAPI.hasFeature('HookManager')) {
     console.log('HookManager feature is available');
 }
 ```
+
+***
 
 ### **Error Handling Pattern**
 ```javascript
@@ -498,7 +510,7 @@ const blacksmithModuleManager = await BlacksmithAPI.getModuleManager();
 
 // BAD: Generic names can conflict with existing variables
 const utils = await BlacksmithAPI.getUtils();        // Might conflict with existing utils
-const hookManager = await BlacksmithAPI.getHookManager(); // Might conflict with existing hookManager
+const hook = await BlacksmithAPI.getHookManager(); // Might conflict with existing hookManager
 ```
 
 **Why this matters:**
@@ -859,33 +871,6 @@ Hooks.on('blacksmithUpdated', (data) => {
 });
 ```
 
-#### **Issue: Notification flashing**
-
-**Symptoms:**
-- Notifications appear and disappear quickly
-- Multiple notifications for the same event
-- Notification timing issues
-
-**Solutions:**
-1. **Use setTimeout**: Delay notifications to prevent flashing
-2. **Check notification flags**: Use `postConsoleAndNotification` with appropriate flags
-3. **Debounce notifications**: Group multiple notifications into single updates
-4. **Use console only**: Set notification flag to `false` for debug messages
-
-**Code Fix:**
-```javascript
-// BAD: Immediate notification (may flash)
-blacksmith.utils.postConsoleAndNotification('Module', 'Message', { action: 'immediate' }, false, true);
-
-// GOOD: Delayed notification to prevent flashing
-setTimeout(() => {
-    blacksmith.utils.postConsoleAndNotification('Module', 'Message', { action: 'delayed' }, false, true);
-}, 100);
-
-// BETTER: Console only for debug messages
-blacksmith.utils.postConsoleAndNotification('Module', 'Message', { action: 'console-only' }, false, false);
-```
-
 #### **Issue: Settings not accessible**
 
 **Symptoms:**
@@ -977,7 +962,7 @@ Key features I need to understand:
 - Hook system for inter-module communication
 - Module registration system
 
-The full API documentation is available at: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Blacksmith-API
+The full API documentation is available at: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Blacksmith-API/
 
 Please help me:
 1. Set up the basic module registration with Blacksmith
