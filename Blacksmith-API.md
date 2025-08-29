@@ -5,7 +5,7 @@ Coffee Pub Blacksmith provides a comprehensive API for other FoundryVTT modules 
 
 ## **Quick Start**
 
-### **Option 1: Drop-in Bridge File (RECOMMENDED)**
+### **OPTION 1: Drop-in Bridge File (RECOMMENDED)**
 ```javascript
 import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
 
@@ -26,7 +26,7 @@ const hookId = blacksmithHookManager.registerHook({
 });
 ```
 
-### **Option 2: Direct Module API Access**
+### **OPTION 2: Direct Module API Access**
 ```javascript
 // Access through FoundryVTT's module system
 const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
@@ -43,6 +43,8 @@ if (blacksmith?.HookManager) {
     });
 }
 ```
+
+***
 
 ## **Available APIs**
 
@@ -93,6 +95,7 @@ The HookManager uses destructured parameters, so the order doesn't matter as lon
 - **Dedupe**: `key` prevents duplicate registrations
 - **Batch cleanup**: `context` enables group removal
 
+***
 
 **Usage Examples**:
 
