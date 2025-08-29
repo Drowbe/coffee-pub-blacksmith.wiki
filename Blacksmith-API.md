@@ -1,97 +1,616 @@
-# Coffee Pub Blacksmith API Documentation
+# BLACKSMITH API DOCUMENTATION
 
-## Overview
-Coffee Pub Blacksmith serves as the central hub for all Coffee Pub modules, providing core functionality and managing inter-module communication. This document outlines the API available to other Coffee Pub modules and how to integrate with Blacksmith.
+## **Overview**
+Coffee Pub Blacksmith provides a comprehensive API for other FoundryVTT modules to integrate with our features. This documentation covers how to consume our API, what's available, and examples of integration.
 
-## Table of Contents
-- [Getting Started](#getting-started)
-- [API Availability and Timing](#api-availability)
-  - [Safe API Usage Patterns](#safe-usage-patterns)
-  - [Common Crashes and Fixes](#common-crashes)
-- [API Methods](#api-methods)
-  - [Module Management](#module-management)
-  - [Global Utilities](#global-utilities)
-  - [Feature Types](#feature-types)
-  - [BLACKSMITH Global Object](#blacksmith-global-object)
-- [Events](#events)
-- [Examples](#examples)
-- [Best Practices](#best-practices)
-- [Version Compatibility](#version-compatibility)
-- [Error Handling](#error-handling)
-- [Testing](#testing)
-- [Stats API](#stats-api)
-- [Enhanced Image Guessing](#enhanced-image-guessing)
+## **Quick Start**
 
-## Migration Guide
-
-### For Existing Modules
-**If you're migrating an existing module to use Blacksmith, follow this step-by-step process:**
-
-#### Step 1: Add Module Registration
+### **Option 1: Drop-in Bridge File (RECOMMENDED)**
 ```javascript
-// Add this to your existing init hook
-Hooks.once('init', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (blacksmith?.registerModule) {
-        blacksmith.registerModule('your-module-id', {
-            name: 'YOUR_MODULE_NAME',
-            version: '1.0.0'
-        });
+import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
+
+// Get specific APIs directly (prepend "blacksmith" to avoid naming conflicts)
+const blacksmithHookManager = await BlacksmithAPI.getHookManager();
+const blacksmithUtils = await BlacksmithAPI.getUtils();
+const blacksmithModuleManager = await BlacksmithAPI.getModuleManager();
+
+// Start using Blacksmith features immediately
+const hookId = blacksmithHookManager.registerHook({
+    name: 'updateActor',
+    description: 'My module: Update something',
+    context: 'my-module',
+    priority: 3,
+    callback: (actor, changes) => {
+        // My logic here
     }
 });
 ```
 
-#### Step 2: Replace Direct Settings Access
+### **Option 2: Direct Module API Access**
 ```javascript
-// OLD: Direct settings access (can crash)
-const value = game.settings.get('my-module', 'setting');
-
-// NEW: Safe settings access
+// Access through FoundryVTT's module system
 const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-const value = blacksmith?.utils?.getSettingSafely('my-module', 'setting', 'default') ?? 'default';
-```
 
-#### Step 3: Replace Console Logging
-```javascript
-// OLD: Basic console logging
-console.log('Module initialized');
-
-// NEW: Styled logging with Blacksmith
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils) {
-    blacksmith.utils.postConsoleAndNotification('MODULE', 'Module initialized');
+if (blacksmith?.HookManager) {
+    const hookId = blacksmith.HookManager.registerHook({
+        name: 'updateActor',
+        description: 'My module: Update something',
+        context: 'my-module',
+        priority: 3,
+        callback: (actor, changes) => {
+            // My logic here
+        }
+    });
 }
 ```
 
-#### Step 4: Add Choice Array Support
+## **Available APIs**
+
+### **HookManager - Centralized Hook Management**
+**Purpose**: Register and manage FoundryVTT hooks with priority ordering and cleanup
+
+**Key Features**:
+- **Priority-based execution** (1=Critical, 2=High, 3=Normal, 4=Low, 5=Lowest)
+- **Context-based cleanup** for batch operations
+- **Throttle/debounce support** for performance optimization
+- **Dedupe protection** to prevent duplicate registrations
+- **Automatic cleanup** for "once" hooks
+
+**Core Methods**:
 ```javascript
-// OLD: Hardcoded choices
-game.settings.register('my-module', 'theme', {
-    type: String,
-    choices: { 'default': 'Default', 'dark': 'Dark' },
-    default: 'default'
+// Register a hook
+const callbackId = hookManager.registerHook({
+    name: 'hookName',                    // Required: FoundryVTT hook name
+    description: 'Description',           // Optional: Human-readable description
+    priority: 3,                         // Optional: 1-5, default: 3
+    callback: (args) => { /* logic */ }, // Required: Your callback function
+    options: {                            // Optional: Performance options
+        once: true,                       // Auto-cleanup after first execution
+        throttleMs: 50,                   // Max once per 50ms
+        debounceMs: 300                   // Wait 300ms after last call
+    },
+    key: 'uniqueKey',                    // Optional: Dedupe protection
+    context: 'context-name'              // Optional: Batch cleanup identifier
+});
+```
+
+**IMPORTANT: Parameter Order**
+The HookManager uses destructured parameters, so the order doesn't matter as long as you use the correct property names. However, for consistency, we recommend this order:
+1. `name` (required)
+2. `description` (optional)
+3. `context` (optional)
+4. `priority` (optional)
+5. `options` (optional)
+6. `key` (optional)
+7. `callback` (required) - **Always last for readability**
+
+**What We Actually Support:**
+- **Required**: `name`, `callback`
+- **Optional**: `description`, `priority`, `options`, `key`, `context`
+- **Options**: `once`, `throttleMs`, `debounceMs`
+- **Performance**: Throttling and debouncing work as documented
+- **Cleanup**: `once: true` auto-removes hooks after first execution
+- **Dedupe**: `key` prevents duplicate registrations
+- **Batch cleanup**: `context` enables group removal
+
+
+**Usage Examples**:
+
+```javascript
+// Remove a specific callback
+const removed = hookManager.removeCallback(callbackId);
+
+// Cleanup by context
+hookManager.disposeByContext('context-name');
+
+// Get statistics and debugging info
+hookManager.showHooks();
+hookManager.showHookDetails();
+hookManager.getStats();
+```
+
+
+```javascript
+// Combat-related hooks
+const combatHookId = blacksmithHookManager.registerHook({
+    name: 'updateCombat',
+    description: 'My module: Track combat changes',
+    context: 'my-combat-tracker', // For batch cleanup
+    priority: 2, // High priority - core functionality
+    callback: (combat, changed) => {
+        if (changed.round !== undefined) {
+            console.log(`Round changed to ${changed.round}`);
+        }
+    }
 });
 
-// NEW: Dynamic choices from Blacksmith
-Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (blacksmith?.BLACKSMITH?.arrThemeChoices) {
-        game.settings.register('my-module', 'theme', {
-            type: String,
-            choices: blacksmith.BLACKSMITH.arrThemeChoices,
-            default: blacksmith.BLACKSMITH.strDefaultCardTheme
-        });
+// UI enhancement hooks
+const uiHookId = blacksmithHookManager.registerHook({
+    name: 'renderChatMessage',
+    description: 'My module: Enhance chat messages',
+    context: 'my-chat-enhancer', // For batch cleanup
+    priority: 4, // Low priority - UI updates
+    callback: (message, html, data) => {
+        // Modify the HTML before display
+        html.find('.message-content').addClass('my-enhanced-style');
+    }
+});
+
+// One-time hooks with auto-cleanup
+const welcomeHookId = blacksmithHookManager.registerHook({
+    name: 'userLogin',
+    description: 'My module: Welcome message',
+    context: 'my-welcome', // For batch cleanup
+    priority: 5, // Lowest priority
+    options: { once: true }, // Auto-cleanup after first execution
+    callback: (user) => {
+        console.log(`Welcome back, ${user.name}!`);
     }
 });
 ```
 
-#### Step 5: Test Your Integration
+### **ModuleManager - Module Registration System**
+**Purpose**: Register your module with Blacksmith and check feature availability
+
+**Key Methods**:
 ```javascript
-// Add this testing function to your module
-function testMigration() {
+// Register your module with Blacksmith
+moduleManager.registerModule('your-module-id', ['feature1', 'feature2']);
+
+// Check if a module is active
+const isActive = moduleManager.isModuleActive('your-module-id');
+
+// Get features for a specific module
+const features = moduleManager.getModuleFeatures('your-module-id');
+```
+
+**Usage Examples**:
+```javascript
+// Register your module
+blacksmithModuleManager.registerModule('my-awesome-module', [
+    'combat-tracking',
+    'statistics',
+    'ui-enhancements'
+]);
+
+// Check if Blacksmith is available
+if (blacksmithModuleManager.isModuleActive('coffee-pub-blacksmith')) {
+    console.log('Blacksmith is active and ready!');
+}
+
+// Get your module's features
+const myFeatures = blacksmithModuleManager.getModuleFeatures('my-awesome-module');
+console.log('My module features:', myFeatures);
+```
+
+### **Utils - Utility Functions**
+**Purpose**: Access to Blacksmith's utility functions for common operations
+
+**Available Utilities**:
+```javascript
+// Console logging with debug support
+utils.postConsoleAndNotification(
+    'My Module',           // Module name, usually MODULE.NAME
+    'Message content',      // Main message
+    result,                 // result
+    true,                   // true if this is Debug, false if it is a system message
+    false                   // Show notification
+);
+```
+
+**⚠️ Console Logging Parameters:**
+- **Parameter 1**: Module name (usually `MODULE.NAME`)
+- **Parameter 2**: Main message content
+- **Parameter 3**: Result object (any data you want to log)
+- **Parameter 4**: `true` = Debug message, `false` = System message
+- **Parameter 5**: `true` = Show notification, `false` = Console only
+- **Console output**: Always shown regardless of parameters
+
+// Sound playback
+utils.playSound('notification.mp3');
+
+// Settings management
+const setting = utils.getSettingSafely('mySetting', 'default');
+utils.setSettingSafely('mySetting', 'newValue');
+
+// Constants
+console.log('Blacksmith version:', utils.COFFEEPUB.VERSION);
+```
+
+**Usage Examples**:
+```javascript
+// Log important events
+blacksmithUtils.postConsoleAndNotification(
+    'My Module',
+    'Hook registered successfully',
+    { hookId, hookName: 'updateActor' }, // result object
+    false, // System message (not debug)
+    false  // No notification
+);
+
+// Play sounds for user feedback
+blacksmithUtils.playSound('success.mp3');
+
+// Access Blacksmith constants
+if (blacksmithUtils.COFFEEPUB.VERSION >= '12.0.0') {
+    console.log('Using FoundryVTT 12+ features');
+}
+```
+
+### **Stats API - Statistics and Analytics**
+**Purpose**: Access to Blacksmith's statistics and tracking systems
+
+**Key Methods**:
+```javascript
+// Get combat statistics
+const combatStats = stats.getCombatStats();
+
+// Get player statistics
+const playerStats = stats.getPlayerStats();
+
+// Record custom events
+stats.recordEvent('my-module', 'custom-action', { data: 'value' });
+```
+
+**Usage Examples**:
+```javascript
+// Track custom module usage
+blacksmithStats.recordEvent('my-module', 'feature-used', {
+    feature: 'combat-tracking',
+    timestamp: Date.now(),
+    userId: game.user.id
+});
+
+// Get existing statistics
+const allStats = blacksmithStats.getAllStats();
+console.log('Available statistics:', allStats);
+```
+
+## **Integration Patterns**
+
+### **Module Initialization Pattern**
+```javascript
+// In your module's main file
+import { BlacksmithAPI } from 'coffee-pub-blacksmith/scripts/blacksmith-api.js';
+
+Hooks.once('ready', async () => {
+    try {
+        // Wait for Blacksmith to be ready
+        const blacksmith = await BlacksmithAPI.get();
+        
+        // Register with Blacksmith
+        blacksmith.ModuleManager.registerModule('my-module', ['feature1', 'feature2']);
+        
+        // Set up hooks
+const hookId = blacksmith.HookManager.registerHook({
+    name: 'updateActor',
+    description: 'My module: Track actor changes',
+    context: 'my-module', // For batch cleanup
+    priority: 3,
+    callback: (actor, changes) => {
+        // My logic here
+        blacksmith.utils.postConsoleAndNotification('My Module', 'Actor updated!', { actorId: actor.id, changes }, false, false);
+    }
+});
+        
+        console.log('My module initialized with Blacksmith!');
+        
+    } catch (error) {
+        console.error('Failed to initialize with Blacksmith:', error);
+    }
+});
+```
+
+### **Feature Detection Pattern**
+```javascript
+// Check what features are available
+const blacksmith = await BlacksmithAPI.get();
+
+if (blacksmith.HookManager) {
+    console.log('HookManager available');
+}
+
+if (blacksmith.ModuleManager) {
+    console.log('ModuleManager available');
+}
+
+if (blacksmith.utils) {
+    console.log('Utilities available');
+}
+
+// Check specific features
+if (await BlacksmithAPI.hasFeature('HookManager')) {
+    console.log('HookManager feature is available');
+}
+```
+
+### **Error Handling Pattern**
+```javascript
+try {
+    const hookManager = BlacksmithAPI.getHookManager();
+    
+    if (!hookManager) {
+        throw new Error('HookManager not available');
+    }
+    
+    const hookId = hookManager.registerHook({
+        name: 'updateActor',
+        description: 'My module: Actor update handler',
+        context: 'my-module',
+        priority: 3,
+        callback: (actor, changes) => {
+            // My logic here
+        }
+    });
+    
+    console.log('Hook registered successfully:', hookId);
+    
+} catch (error) {
+    console.error('Failed to register hook:', error);
+    
+    // Fallback to direct FoundryVTT hooks
+    Hooks.on('updateActor', (actor, changes) => {
+        // My logic here
+    });
+}
+```
+
+## **Performance Considerations**
+
+### **Hook Priority Guidelines**
+```javascript
+// Priority 1 (CRITICAL) - System cleanup, critical features
+// Use for: Must-run-first operations, system integrity
+hookManager.registerHook({
+    name: 'closeGame',
+    priority: 1,
+    // ...
+});
+
+// Priority 2 (HIGH) - Core functionality, data validation  
+// Use for: Core features, data integrity, early processing
+hookManager.registerHook({
+    name: 'updateActor',
+    priority: 2,
+    // ...
+});
+
+// Priority 3 (NORMAL) - Standard features
+// Use for: Most hooks, standard functionality
+hookManager.registerHook({
+    name: 'renderChatMessage',
+    priority: 3, // Default
+    // ...
+});
+
+// Priority 4 (LOW) - Nice-to-have features, UI updates
+// Use for: UI enhancements, cosmetic features
+hookManager.registerHook({
+    name: 'renderApplication',
+    priority: 4,
+    // ...
+});
+
+// Priority 5 (LOWEST) - Cosmetic features, debug hooks
+// Use for: Debug logging, cosmetic updates
+hookManager.registerHook({
+    name: 'renderPlayerList',
+    priority: 5,
+    // ...
+});
+```
+
+### **Performance Optimization Options**
+```javascript
+// Throttle noisy hooks (e.g., updateToken)
+hookManager.registerHook({
+    name: 'updateToken',
+    options: { throttleMs: 50 }, // Max once per 50ms
+    callback: (token, changes) => {
+        // Only runs at most once every 50ms
+    }
+});
+
+// Debounce for final state (e.g., search input)
+hookManager.registerHook({
+    name: 'searchInput',
+    options: { debounceMs: 300 }, // Wait 300ms after last input
+    callback: (input) => {
+        // Only runs after user stops typing
+    }
+});
+
+// One-time hooks with auto-cleanup
+hookManager.registerHook({
+    name: 'userLogin',
+    options: { once: true }, // Auto-cleanup after first execution
+    callback: (user) => {
+        // Hook automatically removes itself after this runs
+    }
+});
+```
+
+## **Debugging and Troubleshooting**
+
+### **Console Commands**
+Blacksmith provides console commands for debugging hook registrations:
+
+```javascript
+// Show all registered hooks
+blacksmithHooks();
+
+// Show detailed hook information with priority grouping
+blacksmithHookDetails();
+
+// Get raw hook statistics
+blacksmithHookStats();
+```
+
+### **Common Issues and Solutions**
+
+**Issue: "HookManager is not defined"**
+```javascript
+// Solution: Ensure proper import
+import { BlacksmithAPI } from 'coffee-pub-blacksmith/scripts/blacksmith-api.js';
+
+// Or use the bridge file approach
+const hookManager = BlacksmithAPI.getHookManager();
+```
+
+**Issue: Hook not executing**
+```javascript
+// Check if hook is registered
+const stats = hookManager.getStats();
+console.log('Registered hooks:', stats.hooks);
+
+// Verify hook name is correct
+// FoundryVTT hook names are case-sensitive
+```
+
+**Issue: Performance problems**
+```javascript
+// Use throttling for noisy hooks
+hookManager.registerHook({
+    name: 'updateToken',
+    options: { throttleMs: 100 }, // Reduce frequency
+    // ...
+});
+
+// Use debouncing for user input
+hookManager.registerHook({
+    name: 'searchInput', 
+    options: { debounceMs: 500 }, // Wait longer
+    // ...
+});
+```
+
+## **Best Practices**
+
+### **1. Use Descriptive Variable Names (IMPORTANT)**
+```javascript
+// GOOD: Prepend "blacksmith" to avoid naming conflicts
+const blacksmithHookManager = await BlacksmithAPI.getHookManager();
+const blacksmithUtils = await BlacksmithAPI.getUtils();
+const blacksmithModuleManager = await BlacksmithAPI.getModuleManager();
+
+// BAD: Generic names can conflict with existing variables
+const utils = await BlacksmithAPI.getUtils();        // Might conflict with existing utils
+const hookManager = await BlacksmithAPI.getHookManager(); // Might conflict with existing hookManager
+```
+
+**Why this matters:**
+- **Prevents naming conflicts** with variables your module already has
+- **Makes code more readable** - clear where APIs come from
+- **Follows FoundryVTT best practices** for module integration
+- **Easier debugging** - no confusion about variable sources
+
+### **2. Always Use Contexts**
+```javascript
+// GOOD: Descriptive context for cleanup
+hookManager.registerHook({
+    name: 'updateActor',
+    context: 'my-module-actor-tracking',
+    // ...
+});
+
+// BAD: No context makes cleanup difficult
+hookManager.registerHook({
+    name: 'updateActor',
+    // Missing context
+    // ...
+});
+```
+
+### **2. Provide Clear Descriptions**
+```javascript
+// GOOD: Clear, descriptive hook description
+hookManager.registerHook({
+    name: 'updateActor',
+    description: 'My Module: Track actor HP changes for health panel updates',
+    // ...
+});
+
+// BAD: Vague description makes debugging hard
+hookManager.registerHook({
+    name: 'updateActor',
+    description: 'Updates stuff',
+    // ...
+});
+```
+
+### **3. Use Appropriate Priorities**
+```javascript
+// Use priority 3 (NORMAL) for most hooks
+// Only use 1 or 2 for critical/core functionality
+// Use 4 or 5 for cosmetic/debug features
+```
+
+### **4. Handle Errors Gracefully**
+```javascript
+// Always check if APIs are available
+if (!BlacksmithAPI.isReady()) {
+    console.warn('Blacksmith not ready, using fallback');
+    // Fallback logic
+    return;
+}
+```
+
+### **5. Clean Up When Done**
+```javascript
+// Store hook IDs for cleanup
+const myHookIds = [];
+
+myHookIds.push(hookManager.registerHook({
+    name: 'updateActor',
+    context: 'my-module',
+    // ...
+}));
+
+// Clean up when module disables
+Hooks.once('closeGame', () => {
+    myHookIds.forEach(id => hookManager.removeCallback(id));
+});
+```
+
+## **Testing**
+
+### **Console Testing Commands**
+
+Blacksmith provides console commands for testing and debugging:
+
+```javascript
+// Show all registered hooks
+blacksmithHooks();
+
+// Show detailed hook information with priority grouping
+blacksmithHookDetails();
+
+// Get raw hook statistics
+blacksmithHookStats();
+```
+
+### **Integration Validation Checklist**
+
+Use this checklist to verify your integration:
+
+- [ ] Module registers successfully with Blacksmith
+- [ ] API availability checks work correctly
+- [ ] Hook registration succeeds without errors
+- [ ] Utility functions return expected results
+- [ ] Settings access works safely
+- [ ] Error handling provides appropriate fallbacks
+- [ ] Cleanup functions work when module disables
+- [ ] No console errors during startup
+- [ ] No console errors during normal operation
+
+### **Basic API Availability Test**
+
+```javascript
+function testBasicAPI() {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    
     if (!blacksmith) {
-        console.error('❌ Blacksmith not found');
+        console.error('❌ Blacksmith module not found');
         return false;
     }
     
@@ -100,1431 +619,346 @@ function testMigration() {
         return false;
     }
     
-    console.log('✅ Migration successful!');
+    if (!blacksmith.HookManager) {
+        console.error('❌ HookManager not available');
+        return false;
+    }
+    
+    console.log('✅ Basic API test passed');
     return true;
 }
-
-// Test during development
-if (game.user.isGM) {
-    Hooks.once('ready', () => {
-        setTimeout(testMigration, 2000);
-    });
-}
 ```
 
-### Migration Checklist
-- [ ] Module registered with Blacksmith
-- [ ] Direct settings access replaced with getSettingSafely
-- [ ] Console logging replaced with postConsoleAndNotification
-- [ ] Hardcoded choices replaced with dynamic choice arrays
-- [ ] blacksmithUpdated hook implemented for real-time updates
-- [ ] Integration tested and working
-- [ ] No console errors during startup
-
-## Getting Started
-
-### Quick Start Template
-**Copy-paste this into your module's main file:**
+### **Test Utility Functions**
 
 ```javascript
-// REQUIRED: Module registration and basic setup
-Hooks.once('init', async () => {
+async function testUtilityFunctions() {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith?.registerModule) {
-        console.error("Required dependency 'coffee-pub-blacksmith' not found!");
-        return;
-    }
+    if (!blacksmith?.utils) return false;
     
-    blacksmith.registerModule('your-module-id', {
-        name: 'YOUR_MODULE_NAME',
-        version: '1.0.0'
-    });
-});
-
-// REQUIRED: Access Blacksmith API and initialize your module
-Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith?.utils?.getSettingSafely) {
-        console.error("Blacksmith API not ready!");
-        return;
-    }
-    // Your initialization code here
-});
-```
-
-### Accessing the API
-```javascript
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (!blacksmith) {
-    console.error("YOURMODULE | Required dependency 'coffee-pub-blacksmith' not found!");
-    return;
-}
-```
-
-### Module Registration
-Each Coffee Pub module must register with Blacksmith to participate in the ecosystem:
-
-```javascript
-// In your module's initialization
-Hooks.once('init', async function() {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return;
-
-    blacksmith.registerModule('your-module-id', {
-        name: 'YOUR_MODULE_NAME',
-        version: '1.0.0',
-        features: [
-            {
-                type: 'chatPanelIcon',
-                data: {
-                    icon: 'fas fa-your-icon',
-                    tooltip: 'Your Tool Tooltip',
-                    onClick: () => {
-                        // Your click handler
-                    }
-                }
-            }
-            // Add more features as needed
-        ]
-    });
-});
-```
-
-## API Availability and Timing
-
-**CRITICAL**: The Blacksmith API is not immediately available when your module loads. You must check availability before using any functions to prevent crashes.
-
-### When the API is Available:
-- ✅ During the `ready` hook
-- ✅ After the `blacksmithUpdated` hook fires
-- ✅ When `blacksmith?.utils?.getSettingSafely` returns a function
-
-### When the API is NOT Available:
-- ❌ During the `init` hook
-- ❌ During the `setupGame` hook  
-- ❌ Before Blacksmith has finished initializing
-
-### Safe API Usage Patterns
-
-**ALWAYS check availability before using the API:**
-
-```javascript
-// SAFE PATTERN - Use this
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils?.getSettingSafely) {
-    // API is ready - safe to use
-    const value = blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
-} else {
-    // API not ready - use fallback
-    const value = defaultValue;
-}
-```
-
-**NEVER do this (will crash):**
-```javascript
-// UNSAFE - Will crash if API not ready
-const value = blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
-```
-
-### Common Migration Patterns
-**OLD WAY → NEW WAY:**
-```javascript
-// OLD WAY → NEW WAY
-// console.log → blacksmith.utils.postConsoleAndNotification
-// game.settings.get → blacksmith.utils.getSettingSafely
-// game.settings.set → blacksmith.utils.setSettingSafely
-// COFFEEPUB.arr* → blacksmith.BLACKSMITH.arr*Choices
-```
-
-### Common Crashes and Fixes
-
-**Error: `blacksmith.utils.getSettingSafely is not a function`**
-
-**Cause:** Trying to use the API before it's initialized
-**Fix:** Add null checks and use proper hook timing
-
-**Error: `Cannot read property 'utils' of undefined`**
-
-**Cause:** Blacksmith module not found or not loaded
-**Fix:** Check if Blacksmith is installed and active
-
-**Error: `TypeError: undefined. blacksmith.utils.getSettingSafely is not a function`**
-
-**Cause:** Accessing the API during the wrong Foundry lifecycle phase
-**Fix:** Use the `ready` hook instead of `setupGame` or `init` for API access
-
-### Timing Cheat Sheet
-```javascript
-// ❌ DON'T: Use 'init' for data access
-// ✅ DO: Use 'ready' for data access
-// ✅ DO: Use 'blacksmithUpdated' hook for real-time updates
-// ✅ DO: Add 1-second delay for notifications: setTimeout(() => {}, 1000)
-```
-
-## API Methods
-
-### Module Management
-- `registerModule(moduleId, config)`: Register your module with Blacksmith
-- `isModuleActive(moduleId)`: Check if a specific Coffee Pub module is active
-- `getModuleFeatures(moduleId)`: Get all features registered by a specific module
-
-### Global Utilities
-Blacksmith provides a set of shared utility functions that all Coffee Pub modules can use:
-
-#### Console and Notifications
-```javascript
-// Basic usage
-blacksmith.utils.postConsoleAndNotification("BLACKSMITH", "Required message");
-
-// With all parameters
-blacksmith.utils.postConsoleAndNotification(
-    strModuleName = "BLACKSMITH", // Module name for styling (optional)
-    message,                      // The message to display (mandatory)
-    result = "",                  // data/object to show in console (optional)
-    blnDebug = false,            // true for debug, false for system (defaults to false)
-    blnNotification = false       // Show as UI notification
-);
-```
-
-#### Utility Functions
-```javascript
-// Time and formatting
-blacksmith.utils.formatTime(ms, format = "colon");
-blacksmith.utils.generateFormattedDate(format);
-
-// String manipulation
-blacksmith.utils.trimString(str, maxLength);
-blacksmith.utils.toSentenceCase(str);
-
-// Game entity helpers
-blacksmith.utils.getActorId(actorName);
-blacksmith.utils.getTokenImage(tokenDoc);
-blacksmith.utils.getPortraitImage(actor);
-
-// Sound management
-blacksmith.utils.playSound(sound, volume = 0.7, loop = false, broadcast = true);
-
-// Safe settings access
-blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
-blacksmith.utils.setSettingSafely(moduleId, settingKey, value);
-```
-
-**Complete List of Available Utils:**
-- `postConsoleAndNotification()` - Console logging and notifications
-- `formatTime()` - Time formatting utilities
-- `generateFormattedDate()` - Date formatting
-- `trimString()` - String truncation
-- `toSentenceCase()` - Text case conversion
-- `getActorId()` - Get actor ID by name
-- `getTokenImage()` - Get token image
-- `getPortraitImage()` - Get actor portrait
-- `playSound()` - Sound playback
-- `getSettingSafely()` - Safe settings access ✅
-- `setSettingSafely()` - Safe settings modification ✅
-
-#### Safe Settings Access
-Blacksmith provides robust, timing-safe functions for accessing FoundryVTT settings that prevent startup crashes:
-
-```javascript
-// Safe settings getter - won't crash if settings aren't registered yet
-const value = blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
-
-// Safe settings setter - won't crash if settings aren't registered yet
-const success = blacksmith.utils.setSettingSafely(moduleId, settingKey, value);
-```
-
-**✅ FULLY FUNCTIONAL**: These functions are properly exposed through the API and ready for use.
-
-**Why Use Safe Settings Access?**
-- **Prevents startup crashes** from "not a registered game setting" errors
-- **Handles timing issues** between hooks and settings registration
-- **Provides graceful fallbacks** to default values
-- **Built-in retry logic** for edge cases
-- **Consistent error handling** across all modules
-
-**Example Usage:**
-```javascript
-// OLD (risky - can crash during startup)
-const autoRoll = game.settings.get('my-module', 'autoRoll');
-
-// NEW (safe - won't crash, provides fallback)
-const autoRoll = blacksmith.utils.getSettingSafely('my-module', 'autoRoll', false);
-
-// Safe settings setter
-const success = blacksmith.utils.setSettingSafely('my-module', 'autoRoll', true);
-if (success) {
-    console.log('Setting updated successfully');
-} else {
-    console.warn('Setting not yet registered, update skipped');
-}
-```
-
-**Perfect for Module Initialization:**
-```javascript
-Hooks.once('ready', async () => {
     try {
-        // Safe settings access - won't crash if settings aren't ready
-        const featureEnabled = blacksmith.utils.getSettingSafely('my-module', 'featureEnabled', false);
-        const soundEnabled = blacksmith.utils.getSettingSafely('my-module', 'soundEnabled', true);
+        // Test settings access
+        const testValue = blacksmith.utils.getSettingSafely('test', 'default');
+        console.log('✅ Settings access working:', testValue);
         
-        if (featureEnabled) {
-            initializeFeature();
-        }
-        
-        if (soundEnabled) {
-            setupSoundEffects();
-        }
-        
-    } catch (error) {
-        console.error('Module initialization failed:', error);
-    }
-});
-```
-
-### Using Global Utilities
-In your module, access these utilities through the Blacksmith API:
-
-```javascript
-// Example: Using postConsoleAndNotification
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith) {
-    blacksmith.utils.postConsoleAndNotification(
-        "YOURMODULE",
-        "Initializing",
-        "",
-        true,
-        false
-    );
-}
-```
-
-### Dependency Benefits
-Since **Blacksmith is a dependency** on all Coffee Pub modules, these safe settings functions are **automatically available** to all of them through the Blacksmith API:
-
-```javascript
-// In any Coffee Pub module - access through the Blacksmith API
-Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return;
-    
-    // Safe settings access through the Blacksmith API
-    const featureEnabled = blacksmith.utils.getSettingSafely('my-module', 'featureEnabled', false);
-    const soundEnabled = blacksmith.utils.getSettingSafely('my-module', 'soundEnabled', true);
-    
-    if (featureEnabled) {
-        initializeFeature();
-    }
-    
-    if (soundEnabled) {
-        setupSoundEffects();
-    }
-});
-```
-
-**Why This Matters:**
-- **No startup crashes** across your entire module ecosystem
-- **Consistent behavior** - all modules use the same robust settings handling
-- **Easier maintenance** - fix settings issues in one place (Blacksmith)
-- **Professional quality** - users get a consistent, crash-free experience
-- **Automatic availability** - functions load with every dependent module
-
-### BLACKSMITH Global Object
-The BLACKSMITH object is accessible through the API, providing access to various shared resources and settings. This object is populated during the module initialization and updated through the hook system.
-
-```javascript
-// Access the BLACKSMITH object
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-const blacksmithObj = blacksmith.BLACKSMITH;
-
-// Access choice arrays (populated during settings registration)
-const themeChoices = blacksmithObj.arrThemeChoices;           // Available card themes
-const soundChoices = blacksmithObj.arrSoundChoices;           // Available sound files
-const tableChoices = blacksmithObj.arrTableChoices;           // Available roll tables
-const compendiumChoices = blacksmithObj.arrCompendiumChoices; // Available compendiums
-const macroChoices = blacksmithObj.arrMacroChoices;           // Available macros
-const backgroundImageChoices = blacksmithObj.arrBackgroundImageChoices; // Available background images
-const iconChoices = blacksmithObj.arrIconChoices;             // Available icons
-const nameChoices = blacksmithObj.arrNameChoices;             // Available nameplate options
-
-// Access default settings
-const defaultCardTheme = blacksmithObj.strDefaultCardTheme;   // Default card theme
-const defaultSoundFile = blacksmithObj.strDEFAULTSOUNDFILE;   // Default sound file
-const defaultSoundVolume = blacksmithObj.strDEFAULTSOUNDVOLUME; // Default sound volume
-
-// Access volume presets
-const loudVolume = blacksmithObj.SOUNDVOLUMELOUD;     // "0.8"
-const normalVolume = blacksmithObj.SOUNDVOLUMENORMAL; // "0.5"
-const softVolume = blacksmithObj.SOUNDVOLUMESOFT;    // "0.3"
-
-// Access predefined sounds
-const errorSound = blacksmithObj.SOUNDERROR01;
-const notificationSound = blacksmithObj.SOUNDNOTIFICATION01;
-const buttonSound = blacksmithObj.SOUNDBUTTON01;
-```
-
-Example usage in your module:
-```javascript
-Hooks.once('init', async function() {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return;
-
-    // Register your module
-    blacksmith.registerModule('your-module-id', {
-        name: 'YOUR_MODULE',
-        version: '1.0.0',
-        features: [{
-            type: 'chatPanelIcon',
-            data: {
-                icon: 'fas fa-dice',
-                tooltip: 'Roll Dice',
-                onClick: () => {
-                    // Play a sound using BLACKSMITH's predefined sounds
-                    blacksmith.utils.playSound(
-                        blacksmith.BLACKSMITH.SOUNDBUTTON01,
-                        blacksmith.BLACKSMITH.SOUNDVOLUMENORMAL
-                    );
-                }
-            }
-        }]
-    });
-
-    // Use theme choices in your module's settings
-    game.settings.register('your-module-id', 'theme', {
-        name: 'Theme',
-        hint: 'Select a theme for your module',
-        scope: 'world',
-        config: true,
-        type: String,
-        choices: blacksmith.BLACKSMITH.arrThemeChoices,
-        default: 'default'
-    });
-});
-
-## Feature Types
-
-### Chat Panel Icons
-Add icons to the chat panel toolbar:
-```javascript
-{
-    type: 'chatPanelIcon',
-    data: {
-        icon: 'fas fa-icon-name',    // FontAwesome icon class
-        tooltip: 'Tool Tip Text',    // Hover text
-        onClick: () => {}            // Click handler
-    }
-}
-```
-
-**Available Feature Types:**
-- **`chatPanelIcon`**: Adds icons to the chat panel toolbar
-- **More types coming soon** as the API expands
-```
-
-## Events
-Blacksmith emits several events that your module can listen to:
-
-```javascript
-// When Blacksmith's socket is ready
-Hooks.on('blacksmith.socketReady', () => {
-    // Socket is ready for communication
-});
-
-// When the BLACKSMITH object has been updated with new data
-Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-    // Handle updates to shared variables
-    console.log('Theme choices updated:', newBlacksmith.arrThemeChoices);
-    console.log('Sound choices updated:', newBlacksmith.arrSoundChoices);
-    console.log('Table choices updated:', newBlacksmith.arrTableChoices);
-});
-```
-
-### BLACKSMITH Object Update Hook
-The `blacksmithUpdated` hook is triggered whenever the BLACKSMITH object is updated with new data. This happens during:
-
-1. **Settings Registration**: When choice arrays are populated
-2. **Module Initialization**: When default values are set
-3. **Runtime Updates**: When settings change
-
-**Important**: Always use the `newBlacksmith` parameter from the hook callback, as it contains the most up-to-date data:
-
-```javascript
-Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-    // CORRECT: Use the updated object
-    const currentThemes = newBlacksmith.arrThemeChoices;
-    
-    // INCORRECT: Don't reference the global BLACKSMITH object directly
-    // const oldThemes = game.modules.get('coffee-pub-blacksmith')?.api?.BLACKSMITH.arrThemeChoices;
-});
-```
-
-## Examples
-
-### Complete Working Module Example
-**Real working code you can copy and modify:**
-
-```javascript
-// MODULE CONSTANTS - Always use this pattern
-export const MODULE = {
-    ID: 'your-module-id',
-    NAME: 'YOUR_MODULE_NAME',
-    TITLE: 'Your Module Title',
-    AUTHOR: 'Your Name'
-};
-
-// MODULE REGISTRATION - During init hook
-Hooks.once('init', async function() {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith?.registerModule) {
-        console.error(`${MODULE.NAME} | Required dependency 'coffee-pub-blacksmith' not found!`);
-        return;
-    }
-
-    blacksmith.registerModule(MODULE.ID, {
-        name: MODULE.NAME,
-        version: '1.0.0',
-        features: [{
-            type: 'chatPanelIcon',
-            data: {
-                icon: 'fas fa-dice',
-                tooltip: 'Roll Dice',
-                onClick: () => {
-                    // Your dice rolling logic
-                    blacksmith.utils.playSound(
-                        blacksmith.BLACKSMITH.SOUNDBUTTON01,
-                        blacksmith.BLACKSMITH.SOUNDVOLUMENORMAL
-                    );
-                }
-            }
-        }]
-    });
-});
-
-// MODULE INITIALIZATION - During ready hook
-Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith?.utils?.getSettingSafely) {
-        console.error(`${MODULE.NAME} | Blacksmith API not ready!`);
-        return;
-    }
-
-    // Register settings with choice arrays
-    game.settings.register(MODULE.ID, 'theme', {
-        name: 'Card Theme',
-        hint: 'Select a theme for your module',
-        scope: 'world',
-        config: true,
-        type: String,
-        choices: blacksmith.BLACKSMITH.arrThemeChoices,
-        default: blacksmith.BLACKSMITH.strDefaultCardTheme
-    });
-
-    // Listen for Blacksmith updates
-    Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-        // Update your settings with new choices
-        updateModuleSettings(newBlacksmith);
-    });
-
-    // Initialize your module
-    initializeModule();
-});
-
-// HELPER FUNCTIONS
-function updateModuleSettings(newBlacksmith) {
-    // Update your settings with new choice arrays
-    const themeSetting = game.settings.get(MODULE.ID, 'theme');
-    if (!newBlacksmith.arrThemeChoices.includes(themeSetting)) {
-        // Reset to default if current choice is no longer valid
-        game.settings.set(MODULE.ID, 'theme', newBlacksmith.strDefaultCardTheme);
-    }
-}
-
-function initializeModule() {
-    // Your module initialization code
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    
-    // Safe settings access
-    const theme = blacksmith.utils.getSettingSafely(MODULE.ID, 'theme', 'default');
-    const soundEnabled = blacksmith.utils.getSettingSafely(MODULE.ID, 'soundEnabled', true);
-    
-    // Log initialization
-    blacksmith.utils.postConsoleAndNotification(
-        MODULE.NAME,
-        `Initialized with theme: ${theme}`,
-        '',
-        true,
-        false
-    );
-}
-```
-
-### Before/After Code Comparison
-**OLD WAY (risky, can crash):**
-```javascript
-// ❌ OLD - Can crash during startup
-Hooks.once('init', async () => {
-    // Direct settings access - can crash
-    const theme = game.settings.get('my-module', 'theme');
-    
-    // Direct logging - no styling
-    console.log('Module initialized');
-    
-    // No error handling
-    const blacksmith = game.modules.get('coffee-pub-blacksmith').api;
-    blacksmith.utils.getSettingSafely('my-module', 'setting', 'default');
-});
-```
-
-**NEW WAY (safe, robust):**
-```javascript
-// ✅ NEW - Safe and robust
-Hooks.once('init', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith?.registerModule) {
-        console.error('Required dependency not found!');
-        return;
-    }
-    
-    blacksmith.registerModule('my-module', {
-        name: 'MY_MODULE',
-        version: '1.0.0'
-    });
-});
-
-Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith?.utils?.getSettingSafely) {
-        console.error('Blacksmith API not ready!');
-        return;
-    }
-    
-    // Safe settings access
-    const theme = blacksmith.utils.getSettingSafely('my-module', 'theme', 'default');
-    
-    // Styled logging
-    blacksmith.utils.postConsoleAndNotification('MY_MODULE', 'Module initialized');
-});
-```
-
-## Best Practices
-
-### 1. Always Check API Availability
-**Never assume the API is ready - always check first:**
-
-```javascript
-// ✅ GOOD - Always check availability
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (!blacksmith?.utils?.getSettingSafely) {
-    console.error('Blacksmith API not ready!');
-    return;
-}
-
-// ❌ BAD - Assumes API is ready
-const blacksmith = game.modules.get('coffee-pub-blacksmith').api;
-blacksmith.utils.getSettingSafely('module', 'setting', 'default'); // CRASH!
-```
-
-### 2. Use Proper Hook Timing
-**Follow the FoundryVTT lifecycle correctly:**
-
-```javascript
-// ✅ CORRECT - Register during init
-Hooks.once('init', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (blacksmith?.registerModule) {
-        blacksmith.registerModule('my-module', { name: 'MY_MODULE', version: '1.0.0' });
-    }
-});
-
-// ✅ CORRECT - Access data during ready
-Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (blacksmith?.utils?.getSettingSafely) {
-        // Safe to access settings and utilities
-    }
-});
-
-// ❌ WRONG - Accessing data during init
-Hooks.once('init', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    const value = blacksmith.utils.getSettingSafely('module', 'setting', 'default'); // CRASH!
-});
-```
-
-### 3. Use Standardized Module Constants
-**Always use this pattern for consistent module identification:**
-
-```javascript
-// ✅ GOOD - Standardized constants
-export const MODULE = {
-    ID: 'your-module-id',
-    NAME: 'YOUR_MODULE_NAME',
-    TITLE: 'Your Module Title',
-    AUTHOR: 'Your Name'
-};
-
-// Use throughout your module
-blacksmith.registerModule(MODULE.ID, { name: MODULE.NAME, version: '1.0.0' });
-blacksmith.utils.getSettingSafely(MODULE.ID, 'setting', 'default');
-blacksmith.utils.postConsoleAndNotification(MODULE.NAME, 'Message');
-```
-
-### 4. Handle Fallbacks Gracefully
-**Always provide fallbacks for critical functionality:**
-
-```javascript
-// ✅ GOOD - Graceful fallbacks
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils?.getSettingSafely) {
-    const value = blacksmith.utils.getSettingSafely('my-module', 'setting', 'default');
-} else {
-    // Fallback to direct settings access
-    const value = game.settings.get('my-module', 'setting') ?? 'default';
-    console.warn('Using fallback settings access - Blacksmith not available');
-}
-```
-
-### 5. Use Helper Functions for Repeated API Calls
-**Create helper functions to reduce code duplication:**
-
-```javascript
-// ✅ GOOD - Helper functions
-function getBlacksmithAPI() {
-    return game.modules.get('coffee-pub-blacksmith')?.api;
-}
-
-function isBlacksmithReady() {
-    const blacksmith = getBlacksmithAPI();
-    return blacksmith?.utils?.getSettingSafely;
-}
-
-function safeGetSetting(moduleId, settingKey, defaultValue) {
-    const blacksmith = getBlacksmithAPI();
-    if (blacksmith?.utils?.getSettingSafely) {
-        return blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue);
-    }
-    return defaultValue;
-}
-
-// Usage
-if (isBlacksmithReady()) {
-    const theme = safeGetSetting(MODULE.ID, 'theme', 'default');
-}
-```
-
-### 6. Test Thoroughly Before Deploying
-**Always test your integration in a development environment:**
-
-```javascript
-// Add this to your module for testing
-function testBlacksmithIntegration() {
-    const blacksmith = getBlacksmithAPI();
-    if (!blacksmith) {
-        console.error('❌ Blacksmith not found');
-        return false;
-    }
-    
-    if (!isBlacksmithReady()) {
-        console.error('❌ Blacksmith API not ready');
-        return false;
-    }
-    
-    // Test key functions
-    try {
-        const testValue = safeGetSetting('test', 'test', 'fallback');
-        console.log('✅ Settings access working');
-        
-        blacksmith.utils.postConsoleAndNotification('TEST', 'Integration test successful');
+        // Test logging
+        blacksmith.utils.postConsoleAndNotification('Test', 'Utility test', { testType: 'utility' }, false, false);
         console.log('✅ Logging working');
+        
+        // Test sound (if available)
+        if (blacksmith.utils.playSound) {
+            blacksmith.utils.playSound('notification.mp3');
+            console.log('✅ Sound playback working');
+        }
         
         return true;
     } catch (error) {
-        console.error('❌ Integration test failed:', error);
+        console.error('❌ Utility test failed:', error);
         return false;
     }
 }
-
-// Call during development
-if (game.user.isGM) {
-    Hooks.once('ready', () => {
-        setTimeout(() => testBlacksmithIntegration(), 2000);
-    });
-}
 ```
 
-### 7. Listen for Blacksmith Updates
-**Always listen for the blacksmithUpdated hook for real-time data:**
+### **Test Safe Settings Access**
 
 ```javascript
-// ✅ GOOD - Listen for updates
-Hooks.once('ready', async () => {
-    const blacksmith = getBlacksmithAPI();
-    if (!isBlacksmithReady()) return;
-    
-    // Listen for updates
-    Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-        // Update your module with new data
-        updateModuleWithNewData(newBlacksmith);
-    });
-});
-
-function updateModuleWithNewData(newBlacksmith) {
-    // Update your settings with new choice arrays
-    const themes = newBlacksmith.arrThemeChoices;
-    const sounds = newBlacksmith.arrSoundChoices;
-    
-    // Update your module accordingly
-    updateThemeChoices(themes);
-    updateSoundChoices(sounds);
-}
-```
-
-### 8. Handle Errors Appropriately
-**Implement proper error handling for all API calls:**
-
-```javascript
-// ✅ GOOD - Proper error handling
-try {
-    const blacksmith = getBlacksmithAPI();
-    if (!blacksmith) {
-        throw new Error('Blacksmith module not found');
-    }
-    
-    if (!isBlacksmithReady()) {
-        throw new Error('Blacksmith API not ready');
-    }
-    
-    const value = safeGetSetting(MODULE.ID, 'setting', 'default');
-    console.log('Setting value:', value);
-    
-} catch (error) {
-    console.error('Blacksmith integration error:', error);
-    // Handle the error gracefully - maybe disable features or show user message
-}
-```
-
-## Quick Reference Card
-
-### Essential Functions
-```javascript
-// Module registration
-blacksmith.registerModule(moduleId, config)
-
-// Safe settings access
-blacksmith.utils.getSettingSafely(moduleId, settingKey, defaultValue)
-blacksmith.utils.setSettingSafely(moduleId, settingKey, value)
-
-// Logging and notifications
-blacksmith.utils.postConsoleAndNotification(moduleName, message, data, debug, notification)
-
-// Sound management
-blacksmith.utils.playSound(sound, volume, loop, broadcast)
-```
-
-### Hook Timing Guidelines
-```javascript
-// 'init' hook: Module registration only
-// 'ready' hook: Access to populated data, settings registration
-// 'blacksmithUpdated' hook: Real-time data updates
-```
-
-### Common Patterns
-```javascript
-// Settings with choice arrays
-game.settings.register(moduleId, 'setting', {
-    type: String,
-    choices: blacksmith.BLACKSMITH.arrThemeChoices,
-    default: blacksmith.BLACKSMITH.strDefaultCardTheme
-});
-
-// Safe API access
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils?.getSettingSafely) {
-    // Safe to use API
-}
-```
-
-### Troubleshooting Quick Fixes
-- **API not ready**: Use 'ready' hook, not 'init'
-- **Function not found**: Check if Blacksmith is installed and active
-- **Empty choice arrays**: Use 'blacksmithUpdated' hook
-- **Notification flashing**: Add setTimeout delay
-- **Settings not accessible**: Check module ID and timing
-- **Module not registering**: Ensure complete config object
-
-### Standardized Module Constants
-Blacksmith and other Coffee Pub modules depend on consistent module identification. Use this pattern:
-
-```javascript
-export const MODULE = {
-    ID: 'your-module-id',
-    NAME: 'YOUR_MODULE_NAME',
-    TITLE: 'Your Module Title',
-    AUTHOR: 'Your Name'
-};
-```
-
-**Why This Matters:**
-- **Blacksmith uses these constants** for module registration and management
-- **Consistent naming** across all Coffee Pub modules
-- **Easy to update** if module details change
-- **Prevents typos** in module IDs and names
-
-### Initialization Timing
-**Important**: The BLACKSMITH object and its choice arrays are populated during the `ready` phase, not during `init`. To ensure you have access to the latest data:
-
-```javascript
-// CORRECT: Wait for the ready phase and use the hook system
-Hooks.once('ready', async () => {
+async function testSettingsAccess() {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return;
-
-    // Register for updates to get the latest data
-    Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-        // Now you have access to populated choice arrays
-        const themes = newBlacksmith.arrThemeChoices;
-        const sounds = newBlacksmith.arrSoundChoices;
+    if (!blacksmith?.utils) return false;
+    
+    try {
+        // Test safe get
+        const value = blacksmith.utils.getSettingSafely('my-module', 'test-setting', 'default');
+        console.log('✅ Safe get working:', value);
         
-        // Use the data to populate your module's settings
-        updateModuleSettings(themes, sounds);
-    });
-});
-
-// INCORRECT: Trying to access choice arrays during init
-Hooks.once('init', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return;
-    
-    // This will likely be empty or undefined
-    const themes = blacksmith.BLACKSMITH.arrThemeChoices; // Empty during init
-});
-```
-
-### Accessing Choice Arrays
-The choice arrays are automatically populated and updated by Blacksmith. You can access them through:
-
-1. **Direct API Access** (after ready phase):
-```javascript
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-const themes = blacksmith.BLACKSMITH.arrThemeChoices;
-```
-
-2. **Hook-based Updates** (recommended):
-```javascript
-Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-    // Always get the latest data
-    const currentThemes = newBlacksmith.arrThemeChoices;
-});
-```
-
-## Version Compatibility
-- Foundry VTT: v12 (with v13 readiness)
-- Required Libraries:
-  - socketlib
-  - libWrapper
-
-## Error Handling
-The API includes built-in error handling, but you should still implement your own error handling:
-
-```javascript
-try {
-    const result = await blacksmith.registerModule(/* ... */);
-    if (!result) {
-        // Handle registration failure
+        // Test safe set
+        blacksmith.utils.setSettingSafely('my-module', 'test-setting', 'test-value');
+        console.log('✅ Safe set working');
+        
+        // Verify the set worked
+        const newValue = blacksmith.utils.getSettingSafely('my-module', 'test-setting', 'default');
+        console.log('✅ Setting verification working:', newValue);
+        
+        return true;
+    } catch (error) {
+        console.error('❌ Settings test failed:', error);
+        return false;
     }
-} catch (error) {
-    console.error("YOUR_MODULE | Error registering with Blacksmith:", error);
 }
 ```
 
-## Testing
-You can test the Blacksmith API integration directly in your browser's console:
-
-### Console Testing Commands
-**Copy-paste these to test your integration:**
+### **Test BLACKSMITH Object Access**
 
 ```javascript
-// Test 1: Basic API Availability
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-console.log('✅ API Available:', !!blacksmith);
-console.log('✅ Utils Available:', !!blacksmith?.utils);
-console.log('✅ getSettingSafely:', typeof blacksmith?.utils?.getSettingSafely);
-console.log('✅ BLACKSMITH Object:', !!blacksmith?.BLACKSMITH);
-console.log('✅ ModuleManager:', !!blacksmith?.ModuleManager);
-```
-
-```javascript
-// Test 2: Test Utility Functions
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils) {
-    // Test postConsoleAndNotification
-    blacksmith.utils.postConsoleAndNotification("TEST", "Testing Blacksmith Integration", "", true, false);
-    console.log('✅ postConsoleAndNotification working');
+async function testBLACKSMITHObject() {
+    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    if (!blacksmith?.BLACKSMITH) return false;
     
-    // Test formatTime
-    const formatted = blacksmith.utils.formatTime(3600000); // Should show "01:00:00"
-    console.log('✅ formatTime working:', formatted);
-} else {
-    console.log('❌ Utils not available');
+    try {
+        // Test choice arrays
+        if (blacksmith.BLACKSMITH.arrThemeChoices) {
+            console.log('✅ Theme choices available:', blacksmith.BLACKSMITH.arrThemeChoices.length);
+        }
+        
+        if (blacksmith.BLACKSMITH.arrSoundChoices) {
+            console.log('✅ Sound choices available:', blacksmith.BLACKSMITH.arrSoundChoices.length);
+        }
+        
+        if (blacksmith.BLACKSMITH.arrTableChoices) {
+            console.log('✅ Table choices available:', blacksmith.BLACKSMITH.arrTableChoices.length);
+        }
+        
+        // Test default values
+        if (blacksmith.BLACKSMITH.strDefaultCardTheme) {
+            console.log('✅ Default theme available:', blacksmith.BLACKSMITH.strDefaultCardTheme);
+        }
+        
+        return true;
+    } catch (error) {
+        console.error('❌ BLACKSMITH object test failed:', error);
+        return false;
+    }
 }
 ```
 
+### **Test Module Registration**
+
 ```javascript
-// Test 3: Test Safe Settings Access
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils) {
-    const testValue = blacksmith.utils.getSettingSafely('coffee-pub-blacksmith', 'defaultCardTheme', 'fallback');
-    console.log('✅ getSettingSafely working, value:', testValue);
-} else {
-    console.log('❌ Utils not available');
+async function testModuleRegistration() {
+    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    if (!blacksmith?.registerModule) return false;
+    
+    try {
+        // Test registration
+        blacksmith.registerModule('test-module', {
+            name: 'Test Module',
+            version: '1.0.0',
+            features: ['testing']
+        });
+        console.log('✅ Module registration working');
+        
+        // Test feature checking
+        if (blacksmith.getModuleFeatures) {
+            const features = blacksmith.getModuleFeatures('test-module');
+            console.log('✅ Feature checking working:', features);
+        }
+        
+        return true;
+    } catch (error) {
+        console.error('❌ Module registration test failed:', error);
+        return false;
+    }
 }
 ```
 
-```javascript
-// Test 4: Test BLACKSMITH Object Access
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.BLACKSMITH) {
-    console.log('✅ BLACKSMITH object available');
-    console.log('Theme choices:', blacksmith.BLACKSMITH.arrThemeChoices);
-    console.log('Sound choices:', blacksmith.BLACKSMITH.arrSoundChoices);
-} else {
-    console.log('❌ BLACKSMITH object not available');
-}
-```
+### **One-Liner Quick Test**
 
 ```javascript
-// Test 5: One-Liner Quick Test
-// Copy and paste this entire block
+// Quick test: Check if Blacksmith is available and ready
 (() => {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return console.log('❌ Blacksmith not found');
-    
-    console.log('✅ Blacksmith API found');
-    console.log('✅ Utils available:', !!blacksmith.utils);
-    console.log('✅ BLACKSMITH object:', !!blacksmith.BLACKSMITH);
-    console.log('✅ ModuleManager:', !!blacksmith.ModuleManager);
-    
-    // Test a utility function
-    if (blacksmith.utils?.postConsoleAndNotification) {
-        blacksmith.utils.postConsoleAndNotification("TEST", "Integration Test Successful!", "", true, false);
-        console.log('✅ All systems working!');
-    }
+    const status = {
+        module: !!blacksmith,
+        api: !!(blacksmith?.utils?.getSettingSafely),
+        hooks: !!(blacksmith?.HookManager),
+        utils: !!(blacksmith?.utils)
+    };
+    console.log('Blacksmith Status:', status);
+    return Object.values(status).every(Boolean);
 })();
 ```
 
-### Integration Validation Checklist
-**Use this checklist to verify your integration:**
+### **Common Issues and Troubleshooting**
 
-- [ ] Module registered successfully with Blacksmith
-- [ ] Settings accessible via getSettingSafely
-- [ ] Choice arrays populated (themes, sounds, tables, etc.)
-- [ ] Logging working with postConsoleAndNotification
-- [ ] No console errors during startup
-- [ ] BLACKSMITH object accessible
-- [ ] blacksmithUpdated hook working
-- [ ] Settings registration working with choice arrays
+#### **Issue: "API not ready" errors**
 
-### Basic API Availability Test
+**Symptoms:**
+- Console errors about functions not being available
+- Module crashes during initialization
+- Hooks not registering
+
+**Solutions:**
+1. **Use proper timing**: Wait for `ready` hook, not `init`
+2. **Check availability**: Always verify API exists before use
+3. **Add retry logic**: Use polling or event-based ready detection
+4. **Check module order**: Ensure Blacksmith loads before your module
+
+**Code Fix:**
 ```javascript
-// Check if Blacksmith API is available
-const api = game.modules.get('coffee-pub-blacksmith')?.api;
-console.log('Blacksmith API:', api); // Should show all available API methods
-```
-
-### Test Utility Functions
-```javascript
-// Test the postConsoleAndNotification function
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils) {
-    blacksmith.utils.postConsoleAndNotification("TEST", "Testing Blacksmith Integration", "", true, false);
-    console.log('✅ postConsoleAndNotification working');
-} else {
-    console.log('❌ Utils not available');
-}
-
-// Test formatTime function
-if (blacksmith?.utils?.formatTime) {
-    const formatted = blacksmith.utils.formatTime(3600000); // Should show "01:00:00"
-    console.log('✅ formatTime working:', formatted);
-}
-```
-
-### Test Safe Settings Access
-```javascript
-// Test getSettingSafely function
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.utils) {
-    const testValue = blacksmith.utils.getSettingSafely('coffee-pub-blacksmith', 'defaultCardTheme', 'fallback');
-    console.log('✅ getSettingSafely working, value:', testValue);
-} else {
-    console.log('❌ Utils not available');
-}
-```
-
-### Test BLACKSMITH Object Access
-```javascript
-// Check if BLACKSMITH object is populated
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.BLACKSMITH) {
-    console.log('✅ BLACKSMITH object available');
-    console.log('Theme choices:', blacksmith.BLACKSMITH.arrThemeChoices);
-    console.log('Sound choices:', blacksmith.BLACKSMITH.arrSoundChoices);
-} else {
-    console.log('❌ BLACKSMITH object not available');
-}
-```
-
-### Test Module Registration
-```javascript
-// Check if your module is registered
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.ModuleManager) {
-    console.log('✅ ModuleManager available');
-    console.log('Registered modules:', blacksmith.ModuleManager.registeredModules);
-} else {
-    console.log('❌ ModuleManager not available');
-}
-```
-
-### One-Liner Quick Test
-```javascript
-// Quick comprehensive test - copy and paste this entire block
-(() => {
+// BAD: Assumes API is ready
+Hooks.once('init', () => {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return console.log('❌ Blacksmith not found');
-    
-    console.log('✅ Blacksmith API found');
-    console.log('✅ Utils available:', !!blacksmith.utils);
-    console.log('✅ BLACKSMITH object:', !!blacksmith.BLACKSMITH);
-    console.log('✅ ModuleManager:', !!blacksmith.ModuleManager);
-    
-    // Test a utility function
-    if (blacksmith.utils?.postConsoleAndNotification) {
-        blacksmith.utils.postConsoleAndNotification("TEST", "Integration Test Successful!", "", true, false);
-        console.log('✅ All systems working!');
-    }
-})();
-```
-
-**What to Look For:**
-- **✅ Success**: You should see styled console messages and no errors
-- **❌ Errors**: Check if Blacksmith is installed, active, and loaded
-- **Empty objects**: Choice arrays might be empty if accessed too early (use the `blacksmithUpdated` hook instead)
-
-**Common Issues:**
-- If `api` is undefined, ensure Blacksmith is installed and active
-- If `utils` methods return undefined, check if UtilsManager is initialized
-- If ModuleManager shows empty Maps, verify modules are registered during initialization
-- If choice arrays are empty, you may be testing too early in the Foundry lifecycle
-
-## Common Issues and Troubleshooting
-
-### Issue: "API not ready" errors
-**Symptoms:** `blacksmith.utils.getSettingSafely is not a function`
-**Cause:** Trying to use the API before it's initialized
-**Solution:** Use the `ready` hook instead of `init` for data access
-
-```javascript
-// ❌ WRONG - Will crash
-Hooks.once('init', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    const value = blacksmith.utils.getSettingSafely('my-module', 'setting', 'default'); // CRASH!
+    blacksmith.utils.getSettingSafely('setting', 'default'); // May crash!
 });
 
-// ✅ CORRECT - Safe access
+// GOOD: Check availability first
 Hooks.once('ready', async () => {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    const blacksmith = await waitForBlacksmith();
     if (blacksmith?.utils?.getSettingSafely) {
-        const value = blacksmith.utils.getSettingSafely('my-module', 'setting', 'default');
+        blacksmith.utils.getSettingSafely('setting', 'default');
     }
 });
 ```
 
-### Issue: "Function not found" errors
-**Symptoms:** `Cannot read property 'utils' of undefined`
-**Cause:** Blacksmith module not found or not loaded
-**Solution:** Check if Blacksmith is installed and active
+#### **Issue: "Function not found" errors**
 
+**Symptoms:**
+- `TypeError: blacksmith.utils.getSettingSafely is not a function`
+- `Cannot read property 'registerHook' of undefined`
+
+**Solutions:**
+1. **Check API structure**: Verify the function exists before calling
+2. **Use optional chaining**: `blacksmith?.utils?.getSettingSafely?.()`
+3. **Add fallbacks**: Provide alternative behavior when functions unavailable
+4. **Check version compatibility**: Ensure you're using the correct API version
+
+**Code Fix:**
 ```javascript
-// ❌ WRONG - No error handling
-const blacksmith = game.modules.get('coffee-pub-blacksmith').api; // CRASH if not found!
+// BAD: No existence check
+const value = blacksmith.utils.getSettingSafely('setting', 'default');
 
-// ✅ CORRECT - Safe access with fallback
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (!blacksmith) {
-    console.error('Blacksmith not found - please install and activate it');
-    return;
+// GOOD: Check existence first
+if (blacksmith?.utils?.getSettingSafely) {
+    const value = blacksmith.utils.getSettingSafely('setting', 'default');
+} else {
+    // Fallback behavior
+    const value = game.settings.get('my-module', 'setting') ?? 'default';
 }
 ```
 
-### Issue: Empty choice arrays
-**Symptoms:** Dropdown menus show no options
-**Cause:** Accessing choice arrays too early in the lifecycle
-**Solution:** Use the `blacksmithUpdated` hook for real-time updates
+#### **Issue: Empty choice arrays**
 
+**Symptoms:**
+- Dropdown menus show no options
+- Settings registration fails
+- Choice arrays are empty or undefined
+
+**Solutions:**
+1. **Wait for data**: Use `blacksmithUpdated` hook to detect when data is ready
+2. **Check timing**: Ensure you're accessing data after Blacksmith is fully initialized
+3. **Add fallbacks**: Provide default choices if arrays are empty
+4. **Verify data source**: Check if Blacksmith has the expected data
+
+**Code Fix:**
 ```javascript
-// ❌ WRONG - Arrays might be empty
-Hooks.once('ready', async () => {
+// BAD: Access immediately (may be empty)
+Hooks.once('ready', () => {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    const themes = blacksmith.BLACKSMITH.arrThemeChoices; // Might be empty
+    const choices = blacksmith.BLACKSMITH.arrThemeChoices; // May be empty!
 });
 
-// ✅ CORRECT - Listen for updates
-Hooks.once('ready', async () => {
+// GOOD: Wait for data to be ready
+Hooks.on('blacksmithUpdated', (data) => {
+    if (data.type === 'ready') {
+        const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+        const choices = blacksmith.BLACKSMITH.arrThemeChoices; // Should be populated
+    }
+});
+```
+
+#### **Issue: Notification flashing**
+
+**Symptoms:**
+- Notifications appear and disappear quickly
+- Multiple notifications for the same event
+- Notification timing issues
+
+**Solutions:**
+1. **Use setTimeout**: Delay notifications to prevent flashing
+2. **Check notification flags**: Use `postConsoleAndNotification` with appropriate flags
+3. **Debounce notifications**: Group multiple notifications into single updates
+4. **Use console only**: Set notification flag to `false` for debug messages
+
+**Code Fix:**
+```javascript
+// BAD: Immediate notification (may flash)
+blacksmith.utils.postConsoleAndNotification('Module', 'Message', { action: 'immediate' }, false, true);
+
+// GOOD: Delayed notification to prevent flashing
+setTimeout(() => {
+    blacksmith.utils.postConsoleAndNotification('Module', 'Message', { action: 'delayed' }, false, true);
+}, 100);
+
+// BETTER: Console only for debug messages
+blacksmith.utils.postConsoleAndNotification('Module', 'Message', { action: 'console-only' }, false, false);
+```
+
+#### **Issue: Settings not accessible**
+
+**Symptoms:**
+- `"module.setting" is not a registered game setting`
+- Settings registration fails
+- Cannot access module settings
+
+**Solutions:**
+1. **Register settings first**: Ensure settings are registered before accessing
+2. **Use safe access**: Use `getSettingSafely` instead of direct access
+3. **Check module ID**: Verify the module ID matches exactly
+4. **Add fallbacks**: Provide default values when settings unavailable
+
+**Code Fix:**
+```javascript
+// BAD: Direct access without registration
+const value = game.settings.get('my-module', 'setting');
+
+// GOOD: Safe access with fallback
+const value = blacksmith.utils.getSettingSafely('my-module', 'setting', 'default');
+
+// BETTER: Register settings first, then access
+Hooks.once('ready', () => {
+    game.settings.register('my-module', 'setting', {
+        type: String,
+        default: 'default'
+    });
+    
+    const value = blacksmith.utils.getSettingSafely('my-module', 'setting', 'default');
+});
+```
+
+#### **Issue: Module not registering**
+
+**Symptoms:**
+- Module doesn't appear in Blacksmith's module list
+- Registration function not found
+- No confirmation of successful registration
+
+**Solutions:**
+1. **Check timing**: Register during `init` hook, not later
+2. **Verify function**: Ensure `registerModule` exists before calling
+3. **Check parameters**: Provide required name and version
+4. **Add error handling**: Catch and log registration errors
+
+**Code Fix:**
+```javascript
+// BAD: No error handling or availability check
+Hooks.once('init', () => {
+    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    blacksmith.registerModule('my-module', {}); // May fail silently
+});
+
+// GOOD: Proper error handling and availability check
+Hooks.once('init', () => {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
     
-    // Listen for updates
-    Hooks.on('blacksmithUpdated', (newBlacksmith) => {
-        const themes = newBlacksmith.arrThemeChoices; // Always populated
-        updateThemeChoices(themes);
-    });
+    if (blacksmith?.registerModule) {
+        try {
+            blacksmith.registerModule('my-module', {
+                name: 'My Module',
+                version: '1.0.0'
+            });
+            console.log('✅ Module registered successfully');
+        } catch (error) {
+            console.error('❌ Module registration failed:', error);
+        }
+    } else {
+        console.warn('⚠️ Blacksmith registration not available');
+    }
 });
 ```
 
-### Issue: Notification flashing
-**Symptoms:** Notifications appear and disappear too quickly
-**Cause:** Notifications sent before UI is ready
-**Solution:** Add a small delay for notifications
+## **AI-Friendly Integration Prompts**
 
-```javascript
-// ❌ WRONG - Notification might flash
-blacksmith.utils.postConsoleAndNotification("MODULE", "Message", "", false, true);
-
-// ✅ CORRECT - Add delay for notifications
-setTimeout(() => {
-    blacksmith.utils.postConsoleAndNotification("MODULE", "Message", "", false, true);
-}, 1000);
-```
-
-### Issue: Settings not accessible
-**Symptoms:** `getSettingSafely` returns undefined or throws errors
-**Cause:** Settings not registered yet or wrong module ID
-**Solution:** Ensure proper timing and module ID
-
-```javascript
-// ❌ WRONG - Wrong module ID
-const value = blacksmith.utils.getSettingSafely('wrong-id', 'setting', 'default');
-
-// ✅ CORRECT - Use your actual module ID
-const value = blacksmith.utils.getSettingSafely('your-actual-module-id', 'setting', 'default');
-```
-
-### Issue: Module not registering
-**Symptoms:** Module doesn't appear in Blacksmith's registered modules
-**Cause:** Registration during wrong hook or missing required fields
-**Solution:** Register during `init` hook with required fields
-
-```javascript
-// ❌ WRONG - Missing required fields
-blacksmith.registerModule('my-module'); // Missing config object
-
-// ✅ CORRECT - Complete registration
-blacksmith.registerModule('my-module', {
-    name: 'MY_MODULE',
-    version: '1.0.0'
-});
-```
-
-### Stats API
-The Stats API provides access to both player and combat statistics tracked by Blacksmith. This API allows other modules to retrieve and analyze player performance, combat data, and notable moments.
-
-#### Accessing the Stats API
-```javascript
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-if (blacksmith?.stats) {
-    // Stats API is available
-}
-```
-
-#### Player Statistics
-Access individual player statistics:
-
-```javascript
-// Get complete stats for a player
-const playerStats = await blacksmith.stats.player.getStats(actorId);
-
-// Get lifetime statistics
-const lifetimeStats = await blacksmith.stats.player.getLifetimeStats(actorId);
-
-// Get current session statistics
-const sessionStats = blacksmith.stats.player.getSessionStats(actorId);
-
-// Get specific stat categories
-const attackStats = await blacksmith.stats.player.getStatCategory(actorId, 'attacks');
-const healingStats = await blacksmith.stats.player.getStatCategory(actorId, 'healing');
-const turnStats = await blacksmith.stats.player.getStatCategory(actorId, 'turnStats');
-```
-
-#### Combat Statistics
-Monitor and analyze combat data:
-
-```javascript
-// Get current combat statistics
-const currentCombat = blacksmith.stats.combat.getCurrentStats();
-
-// Get stats for a specific participant
-const participantStats = blacksmith.stats.combat.getParticipantStats(participantId);
-
-// Get notable moments from current combat
-const notableMoments = blacksmith.stats.combat.getNotableMoments();
-
-// Get round summary
-const currentRoundSummary = blacksmith.stats.combat.getRoundSummary();
-const specificRoundSummary = blacksmith.stats.combat.getRoundSummary(3); // Get round 3 summary
-```
-
-#### Real-time Combat Updates
-Subscribe to combat stat updates:
-
-```javascript
-// Subscribe to updates
-const subscriptionId = blacksmith.stats.combat.subscribeToUpdates((stats) => {
-    console.log('Combat stats updated:', stats);
-});
-
-// Unsubscribe when done
-blacksmith.stats.combat.unsubscribeFromUpdates(subscriptionId);
-```
-
-#### Utility Functions
-Helper functions for working with stats:
-
-```javascript
-// Format time values
-const formattedTime = blacksmith.stats.utils.formatTime(3600000); // "1:00:00"
-
-// Check if an actor is a player character
-const isPC = blacksmith.stats.utils.isPlayerCharacter(actorId);
-```
-
-### Example Integration
-
-Here's a complete example of integrating the Stats API into your module:
-
-```javascript
-Hooks.once('init', async function() {
-    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-    if (!blacksmith) return;
-
-    // Register your module
-    blacksmith.registerModule('your-module-id', {
-        name: 'YOUR_MODULE',
-        version: '1.0.0',
-        features: [{
-            type: 'chatPanelIcon',
-            data: {
-                icon: 'fas fa-chart-line',
-                tooltip: 'Combat Analysis',
-                onClick: async () => {
-                    // Example: Display combat statistics
-                    const currentStats = blacksmith.stats.combat.getCurrentStats();
-                    const notableMoments = blacksmith.stats.combat.getNotableMoments();
-                    
-                    // Subscribe to updates
-                    const subId = blacksmith.stats.combat.subscribeToUpdates((stats) => {
-                        // Update your UI with new stats
-                        updateCombatDisplay(stats);
-                    });
-                    
-                    // Get player-specific stats
-                    const player = game.user.character;
-                    if (player) {
-                        const playerStats = await blacksmith.stats.player.getStats(player.id);
-                        displayPlayerStats(playerStats);
-                    }
-                }
-            }
-        }]
-    });
-});
-
-// Example function to update UI
-function updateCombatDisplay(stats) {
-    // Update your module's UI with the new stats
-    console.log('Combat stats updated:', stats);
-}
-
-// Example function to display player stats
-function displayPlayerStats(stats) {
-    // Display the player's statistics in your module's UI
-    console.log('Player stats:', stats);
-}
-```
-
-### Integration Best Practices
-
-**Data Access Patterns:**
-- Always use `await` with async methods
-- Check for null/undefined returns
-- Handle errors appropriately
-- Cache results when appropriate
-- Unsubscribe from updates when no longer needed
-- Clean up subscriptions on module disable/unload
-
-## Enhanced Image Guessing
-
-The Blacksmith module includes an advanced image guessing system that automatically selects appropriate images for imported items.
-
-### API Usage
-
-```javascript
-// Test image guessing for a specific item
-await testImageGuessing("Ancient Ring", "A mysterious ring with arcane symbols");
-
-// Get all available synonyms
-const synonyms = await getAvailableSynonyms();
-```
-
-### Settings
-
-- **Enhanced Image Guessing**: Enable/disable the advanced synonym mapping
-- **Image Guessing Debug Mode**: Show detailed console logs about image selection process
-
-### Synonym Categories
-
-The system includes mappings for weapons, equipment, commodities, containers, consumables, and sundries. You can customize the mapping by modifying `resources/item-mapping.json`.
-
-## Recent Improvements and Fixes
-
-
-
-### Global Variable Sharing System
-The global variable sharing system has been significantly improved to ensure reliable data access across all Coffee Pub modules:
-
-**What Was Fixed:**
-- **Timing Issues**: Settings registration now happens during the proper Foundry VTT lifecycle phase
-- **Choice Array Population**: All choice arrays (themes, sounds, tables, etc.) are now properly populated before settings registration
-- **Hook System**: The `blacksmithUpdated` hook now reliably provides updated data to dependent modules
-- **API Consistency**: All modules now receive the same data through the standardized API
-
-**How It Works Now:**
-1. **Settings Registration**: Happens during the `ready` phase when Foundry is ready
-2. **Choice Array Building**: All choice arrays are populated before settings registration
-3. **Hook Updates**: Dependent modules receive updates through the `blacksmithUpdated` hook
-4. **Data Consistency**: All modules access the same, up-to-date data
-
-**Benefits:**
-- **No More Empty Dropdowns**: All settings now properly display their available choices
-- **Reliable Data Sharing**: Other modules consistently receive populated choice arrays
-- **Proper Timing**: No more race conditions between settings registration and data population
-- **Maintainable Code**: Cleaner, more predictable initialization flow
-
-## Summary
-
-This API provides a comprehensive foundation for Coffee Pub modules to integrate with Blacksmith's core functionality. Key benefits include:
-
-- **Safe Settings Access**: Prevents startup crashes with robust settings handling
-- **Shared Utilities**: Common functions available to all dependent modules
-- **Module Management**: Centralized registration and feature system
-- **Event System**: Inter-module communication and updates
-- **Stats API**: Access to player and combat statistics
-- **Image Guessing**: Advanced item image selection
-- **Reliable Data Sharing**: Consistent access to choice arrays and shared variables
-
-For questions or contributions, refer to the main README.md or create an issue in the repository.
-
-## AI-Friendly Integration Prompts
-
-### For CursorAI and Similar AI Coding Assistants
+### **For CursorAI and Similar AI Coding Assistants**
 
 Copy and paste the following prompt into your AI coding assistant to get help integrating with Coffee Pub Blacksmith:
 
@@ -1562,7 +996,7 @@ IMPORTANT: Please follow the exact patterns from the documentation:
 Please provide complete, working code examples that I can directly implement.
 ```
 
-### For General AI Coding Assistance
+### **For General AI Coding Assistance**
 
 ```
 I'm developing a FoundryVTT module that needs to integrate with Coffee Pub Blacksmith. 
@@ -1593,31 +1027,129 @@ IMPORTANT: Please follow the exact patterns from the documentation:
 Please provide working code examples and explain the FoundryVTT lifecycle timing considerations.
 ```
 
-### Quick Reference for AI Assistants
+### **Quick Reference for AI Assistants**
 
 **Essential Integration Points:**
-- Register module during 'init' hook
-- Access BLACKSMITH object during 'ready' hook
-- Listen to 'blacksmithUpdated' hook for data updates
-- Use getSettingSafely() for safe settings access
-- Access choice arrays via blacksmith.BLACKSMITH.arr[Type]Choices
+
+* Register module during 'init' hook
+* Access BLACKSMITH object during 'ready' hook
+* Listen to 'blacksmithUpdated' hook for data updates
+* Use getSettingSafely() for safe settings access
+* Access choice arrays via blacksmith.BLACKSMITH.arr\[Type\]Choices
 
 **FoundryVTT Lifecycle:**
-- 'init': Module registration, basic setup
-- 'ready': Access to populated data, settings registration
-- 'blacksmithUpdated': Real-time data updates
+
+* 'init': Module registration, basic setup
+* 'ready': Access to populated data, settings registration
+* 'blacksmithUpdated': Real-time data updates
 
 **Key Functions:**
-- blacksmith.registerModule()
-- blacksmith.utils.getSettingSafely()
-- blacksmith.utils.postConsoleAndNotification()
-- Hooks.on('blacksmithUpdated', callback)
+
+* blacksmith.registerModule()
+* blacksmith.utils.getSettingSafely()
+* blacksmith.utils.postConsoleAndNotification()
+* Hooks.on('blacksmithUpdated', callback)
 
 **Critical Patterns to Follow:**
-- Always check API availability before use
-- Use standardized MODULE constants
-- Implement proper error handling
-- Use setTimeout for notifications
-- Test integration with provided console commands
 
-**Full Documentation:** https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Blacksmith-API
+* Always check API availability before use
+* Use standardized MODULE constants
+* Implement proper error handling
+* Use setTimeout for notifications
+* Test integration with provided console commands
+
+**Full Documentation:** <https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Blacksmith-API>
+
+## **Version Compatibility**
+
+### **FoundryVTT Version Support**
+
+- **FoundryVTT 12.x**: ✅ **FULLY SUPPORTED**
+- **FoundryVTT 13.x**: ✅ **READY FOR COMPATIBILITY**
+
+### **API Versioning**
+
+```javascript
+// Check Blacksmith version
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+const version = blacksmith?.version || 'unknown';
+console.log('Blacksmith version:', version);
+
+// Version-specific features
+if (version >= '12.0.0') {
+    // Use FoundryVTT 12+ features
+}
+```
+
+### **Backward Compatibility**
+
+Blacksmith maintains backward compatibility within major versions. When breaking changes are necessary, they will be:
+
+1. **Announced in advance** through documentation updates
+2. **Deprecated gradually** with migration guides
+3. **Versioned appropriately** to prevent conflicts
+4. **Documented clearly** with examples
+
+## **Error Handling**
+
+### **Comprehensive Error Handling Pattern**
+
+```javascript
+class BlacksmithErrorHandler {
+    static async safeOperation(operation, fallback = null) {
+        try {
+            const blacksmith = await this.getBlacksmith();
+            return await operation(blacksmith);
+        } catch (error) {
+            console.error('Blacksmith operation failed:', error);
+            return fallback;
+        }
+    }
+    
+    static async getBlacksmith() {
+        const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+        if (!blacksmith?.utils?.getSettingSafely) {
+            throw new Error('Blacksmith API not ready');
+        }
+        return blacksmith;
+    }
+}
+
+// Usage
+const result = await BlacksmithErrorHandler.safeOperation(
+    async (blacksmith) => {
+        return blacksmith.utils.getSettingSafely('setting', 'default');
+    },
+    'fallback-value'
+);
+```
+
+### **Error Recovery Strategies**
+
+1. **Graceful Degradation**: Provide fallback behavior when Blacksmith unavailable
+2. **Retry Logic**: Attempt operations multiple times with delays
+3. **User Notification**: Inform users when features are unavailable
+4. **Logging**: Record errors for debugging and support
+
+## **Support and Community**
+
+### **Getting Help**
+
+- **Documentation**: This file and related architecture docs
+- **Console Commands**: Use `blacksmithHooks()` and `blacksmithHookDetails()`
+- **Error Logging**: Check browser console for detailed error messages
+- **GitHub Issues**: Report problems and request features
+
+### **Contributing**
+
+- **Report Issues**: Document any problems you encounter
+- **Feature Requests**: Suggest improvements to the API
+- **Examples**: Share your integration patterns with the community
+- **Documentation**: Help improve this documentation
+
+---
+
+**Last Updated**: Current session - API fully functional and documented  
+**Status**: Production ready with comprehensive integration support  
+**Next Milestone**: Enhanced API features and ecosystem integration
+
