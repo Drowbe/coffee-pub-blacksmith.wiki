@@ -3,9 +3,11 @@
 ## **Overview**
 Coffee Pub Blacksmith provides a comprehensive API for other FoundryVTT modules to integrate with our features. This documentation covers how to consume our API, what's available, and examples of integration.
 
+**Integration Approach**: We provide a single, well-tested integration path through our drop-in bridge file. This approach handles timing issues, availability checks, and provides a consistent interface while internally using FoundryVTT's module system.
+
 ## **Quick Start**
 
-### **OPTION 1: Drop-in Bridge File (RECOMMENDED)**
+### **Integration Method: Drop-in Bridge File**
 ```javascript
 import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
 
@@ -13,40 +15,216 @@ import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
 const blacksmithHookManager = await BlacksmithAPI.getHookManager();
 const blacksmithUtils = await BlacksmithAPI.getUtils();
 const blacksmithModuleManager = await BlacksmithAPI.getModuleManager();
+```
 
+**Note**: The bridge file internally uses FoundryVTT's module system to access Blacksmith's API. This approach provides a clean, consistent interface while handling timing and availability issues automatically.
+
+**⚠️ Important**: Always use the correct import path: `'coffee-pub-blacksmith/api/blacksmith-api.js'` (not `/scripts/`).
+
+**Next Steps**: See the **Working Examples** section below for complete, copy-paste code that demonstrates how to use these APIs.
+
+***
+
+## **Console Commands - Quick Status Check**
+
+The easiest way to verify your Blacksmith integration is working is to use these console commands. Open your browser console (F12 → Console tab) and run any of these:
+
+
+
+### **📊 API Availability Check**
+```javascript
+// Check if Blacksmith API is available
+BlacksmithAPI
+
+// Quick one-liner to test everything
+(() => {
+    const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+    const status = {
+        module: !!blacksmith,
+        api: !!(blacksmith?.utils?.getSettingSafely),
+        hooks: !!(blacksmith?.HookManager),
+        utils: !!(blacksmith?.utils)
+    };
+    console.log('Blacksmith Status:', status);
+    return Object.values(status).every(Boolean);
+})();
+```
+### **🔍 Hook Management Status**
+```javascript
+// Show all registered hooks (simple summary)
+blacksmithHooks()
+
+// Show detailed hook information with priority grouping  
+blacksmithHookDetails()
+
+// Get raw hook statistics as an object
+blacksmithHookStats()
+```
+
+### **✅ What You Should See:**
+
+**If everything is working:**
+```
+✅ blacksmithHooks() → Shows hook count and names
+✅ blacksmithHookDetails() → Shows detailed priority breakdown
+✅ BlacksmithAPI → Returns the API class
+✅ Status check → All values should be true
+```
+
+**If something is wrong:**
+```
+❌ "blacksmithHooks is not a function" → Blacksmith not loaded
+❌ "HookManager not found" → API not ready yet
+❌ Status check shows false values → Integration issues
+```
+
+**💡 Pro Tip**: Run these commands first before trying to integrate - they'll tell you exactly what's available and working!
+
+***
+
+## **Working Examples**
+
+### **Basic Hook Registration**
+```javascript
 // Start using Blacksmith features immediately
 const hookId = blacksmithHookManager.registerHook({
     name: 'updateActor',
-    description: 'My module: Update something',
+    description: 'My module: Track actor changes',
     context: 'my-module',
     priority: 3,
     callback: (actor, changes) => {
         // My logic here
+        console.log(`Actor ${actor.name} updated:`, changes);
     }
 });
 ```
 
-### **OPTION 2: Direct Module API Access**
+### **Combat Tracking Hook**
 ```javascript
-// Access through FoundryVTT's module system
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-
-if (blacksmith?.HookManager) {
-    const hookId = blacksmith.HookManager.registerHook({
-        name: 'updateActor',
-        description: 'My module: Update something',
-        context: 'my-module',
-        priority: 3,
-        callback: (actor, changes) => {
-            // My logic here
+// Combat-related hooks
+const combatHookId = blacksmithHookManager.registerHook({
+    name: 'updateCombat',
+    description: 'My module: Track combat changes',
+    context: 'my-combat-tracker', // For batch cleanup
+    priority: 2, // High priority - core functionality
+    callback: (combat, changed) => {
+        if (changed.round !== undefined) {
+            console.log(`Round changed to ${changed.round}`);
         }
-    });
-}
+    }
+});
+```
+
+### **UI Enhancement Hook**
+```javascript
+// UI enhancement hooks
+const uiHookId = blacksmithHookManager.registerHook({
+    name: 'renderChatMessage',
+    description: 'My module: Enhance chat messages',
+    context: 'my-chat-enhancer', // For batch cleanup
+    priority: 4, // Low priority - UI updates
+    callback: (message, html, data) => {
+        // Modify the HTML before display
+        html.find('.message-content').addClass('my-enhanced-style');
+    }
+});
+```
+
+### **One-time Hook with Auto-cleanup**
+```javascript
+// One-time hooks with auto-cleanup
+const welcomeHookId = blacksmithHookManager.registerHook({
+    name: 'userLogin',
+    description: 'My module: Welcome message',
+    context: 'my-welcome', // For batch cleanup
+    priority: 5, // Lowest priority
+    options: { once: true }, // Auto-cleanup after first execution
+    callback: (user) => {
+        console.log(`Welcome back, ${user.name}!`);
+    }
+});
+```
+
+### **Performance-Optimized Hooks**
+```javascript
+// Throttle noisy hooks (e.g., updateToken)
+const throttledHookId = blacksmithHookManager.registerHook({
+    name: 'updateToken',
+    description: 'My module: Throttled token updates',
+    context: 'my-token-tracker',
+    priority: 4,
+    options: { throttleMs: 50 }, // Max once per 50ms
+    callback: (token, changes) => {
+        // Only runs at most once every 50ms
+        console.log('Token updated:', token.name);
+    }
+});
+
+// Debounce for final state (e.g., search input)
+const debouncedHookId = blacksmithHookManager.registerHook({
+    name: 'searchInput',
+    description: 'My module: Debounced search',
+    context: 'my-search',
+    priority: 4,
+    options: { debounceMs: 300 }, // Wait 300ms after last input
+    callback: (input) => {
+        // Only runs after user stops typing
+        console.log('Searching for:', input);
+    }
+});
+```
+
+### **Complete Module Initialization**
+```javascript
+// In your module's main file
+import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
+
+Hooks.once('ready', async () => {
+    try {
+        // Wait for Blacksmith to be ready
+        const blacksmith = await BlacksmithAPI.get();
+        
+        // Register with Blacksmith
+        blacksmith.ModuleManager.registerModule('my-awesome-module', {
+            name: 'My Awesome Module',
+            version: '1.0.0',
+            features: [
+                { type: 'actor-tracking', data: { description: 'Tracks actor changes' } },
+                { type: 'combat-enhancement', data: { description: 'Improves combat experience' } }
+            ]
+        });
+        
+        // Set up hooks
+        const hookId = blacksmith.HookManager.registerHook({
+            name: 'updateActor',
+            description: 'My module: Track actor changes',
+            context: 'my-awesome-module', // For batch cleanup
+            priority: 3,
+            callback: (actor, changes) => {
+                // My logic here
+                blacksmith.utils.postConsoleAndNotification(
+                    'my-awesome-module', 
+                    'Actor updated!', 
+                    { actorId: actor.id, changes }, 
+                    false, 
+                    false
+                );
+            }
+        });
+        
+        console.log('My module initialized with Blacksmith!');
+        
+    } catch (error) {
+        console.error('Failed to initialize with Blacksmith:', error);
+    }
+});
 ```
 
 ***
 
 ## **Available APIs**
+
+**📋 API Order**: APIs are ordered by most commonly used first - HookManager (core functionality), Utils (everyday helpers), ModuleManager (setup), and Stats API (advanced features).
 
 ### **HookManager - Centralized Hook Management**
 **Purpose**: Register and manage FoundryVTT hooks with priority ordering and cleanup
@@ -110,48 +288,65 @@ hookManager.showHookDetails();
 hookManager.getStats();
 ```
 
-
-```javascript
-// Combat-related hooks
-const combatHookId = blacksmithHookManager.registerHook({
-    name: 'updateCombat',
-    description: 'My module: Track combat changes',
-    context: 'my-combat-tracker', // For batch cleanup
-    priority: 2, // High priority - core functionality
-    callback: (combat, changed) => {
-        if (changed.round !== undefined) {
-            console.log(`Round changed to ${changed.round}`);
-        }
-    }
-});
-
-// UI enhancement hooks
-const uiHookId = blacksmithHookManager.registerHook({
-    name: 'renderChatMessage',
-    description: 'My module: Enhance chat messages',
-    context: 'my-chat-enhancer', // For batch cleanup
-    priority: 4, // Low priority - UI updates
-    callback: (message, html, data) => {
-        // Modify the HTML before display
-        html.find('.message-content').addClass('my-enhanced-style');
-    }
-});
-
-// One-time hooks with auto-cleanup
-const welcomeHookId = blacksmithHookManager.registerHook({
-    name: 'userLogin',
-    description: 'My module: Welcome message',
-    context: 'my-welcome', // For batch cleanup
-    priority: 5, // Lowest priority
-    options: { once: true }, // Auto-cleanup after first execution
-    callback: (user) => {
-        console.log(`Welcome back, ${user.name}!`);
-    }
-});
-```
+**📚 See the Working Examples section above for complete hook registration examples with different use cases and performance optimizations.**
 
 ***
 
+### **Utils - Utility Functions**
+**Purpose**: Access to Blacksmith's utility functions for common operations
+
+**Note**: For access to Blacksmith's global constants and choice arrays (themes, sounds, tables, etc.), use the full API object:
+```javascript
+const blacksmith = await BlacksmithAPI.getFullAPI();
+const themeChoices = blacksmith.BLACKSMITH.arrThemeChoices;
+const soundChoices = blacksmith.BLACKSMITH.arrSoundChoices;
+const tableChoices = blacksmith.BLACKSMITH.arrTableChoices;
+```
+
+**Available Utilities**:
+```javascript
+// Console logging with debug support
+utils.postConsoleAndNotification(
+    'my-module-id',        // Module ID (string)
+    'Message content',      // Main message
+    result,                 // Result object (optional)
+    false,                  // Debug flag (true = debug, false = system)
+    false                   // Show notification (true = show, false = console only)
+);
+
+// Sound playback
+utils.playSound('notification.mp3');
+
+// Settings management
+const setting = utils.getSettingSafely('my-module-id', 'setting-key', 'default');
+utils.setSettingSafely('my-module-id', 'setting-key', 'newValue');
+
+// Time and formatting utilities
+const formattedTime = utils.formatTime(ms, 'colon');
+const formattedDate = utils.generateFormattedDate('YYYY-MM-DD');
+```
+
+**Usage Examples**:
+```javascript
+// Log important events
+blacksmithUtils.postConsoleAndNotification(
+    'my-awesome-module',
+    'Hook registered successfully',
+    { hookId, hookName: 'updateActor' }, // result object
+    false, // System message (not debug)
+    false  // No notification
+);
+
+// Play sounds for user feedback
+blacksmithUtils.playSound('success.mp3');
+
+// Access Blacksmith version and constants
+const blacksmith = await BlacksmithAPI.getFullAPI();
+console.log('Blacksmith version:', blacksmith.version);
+console.log('Available themes:', blacksmith.BLACKSMITH.arrThemeChoices);
+```
+
+***
 
 ### **ModuleManager - Module Registration System**
 **Purpose**: Register your module with Blacksmith and check feature availability
@@ -159,7 +354,14 @@ const welcomeHookId = blacksmithHookManager.registerHook({
 **Key Methods**:
 ```javascript
 // Register your module with Blacksmith
-moduleManager.registerModule('your-module-id', ['feature1', 'feature2']);
+moduleManager.registerModule('your-module-id', {
+    name: 'Your Module Name',
+    version: '1.0.0',
+    features: [
+        { type: 'combat-tracking', data: { description: 'Tracks combat statistics' } },
+        { type: 'ui-enhancements', data: { description: 'Provides UI improvements' } }
+    ]
+});
 
 // Check if a module is active
 const isActive = moduleManager.isModuleActive('your-module-id');
@@ -171,11 +373,15 @@ const features = moduleManager.getModuleFeatures('your-module-id');
 **Usage Examples**:
 ```javascript
 // Register your module
-blacksmithModuleManager.registerModule('my-awesome-module', [
-    'combat-tracking',
-    'statistics',
-    'ui-enhancements'
-]);
+blacksmithModuleManager.registerModule('my-awesome-module', {
+    name: 'My Awesome Module',
+    version: '1.0.0',
+    features: [
+        { type: 'combat-tracking', data: { description: 'Tracks combat statistics' } },
+        { type: 'statistics', data: { description: 'Provides player analytics' } },
+        { type: 'ui-enhancements', data: { description: 'Improves user interface' } }
+    ]
+});
 
 // Check if Blacksmith is available
 if (blacksmithModuleManager.isModuleActive('coffee-pub-blacksmith')) {
@@ -187,63 +393,7 @@ const myFeatures = blacksmithModuleManager.getModuleFeatures('my-awesome-module'
 console.log('My module features:', myFeatures);
 ```
 
-***
 
-### **Utils - Utility Functions**
-**Purpose**: Access to Blacksmith's utility functions for common operations
-
-**Available Utilities**:
-```javascript
-// Console logging with debug support
-utils.postConsoleAndNotification(
-    'My Module',           // Module name, usually MODULE.NAME
-    'Message content',      // Main message
-    result,                 // result
-    true,                   // true if this is Debug, false if it is a system message
-    false                   // Show notification
-);
-```
-
-**⚠️ Console Logging Parameters:**
-- **Parameter 1**: Module name (usually `MODULE.NAME`)
-- **Parameter 2**: Main message content
-- **Parameter 3**: Result object (any data you want to log)
-- **Parameter 4**: `true` = Debug message, `false` = System message
-- **Parameter 5**: `true` = Show notification, `false` = Console only
-- **Console output**: Always shown regardless of parameters
-
-// Sound playback
-utils.playSound('notification.mp3');
-
-// Settings management
-const setting = utils.getSettingSafely('mySetting', 'default');
-utils.setSettingSafely('mySetting', 'newValue');
-
-// Constants
-console.log('Blacksmith version:', utils.COFFEEPUB.VERSION);
-```
-
-**Usage Examples**:
-```javascript
-// Log important events
-blacksmithUtils.postConsoleAndNotification(
-    'My Module',
-    'Hook registered successfully',
-    { hookId, hookName: 'updateActor' }, // result object
-    false, // System message (not debug)
-    false  // No notification
-);
-
-// Play sounds for user feedback
-blacksmithUtils.playSound('success.mp3');
-
-// Access Blacksmith constants
-if (blacksmithUtils.COFFEEPUB.VERSION >= '12.0.0') {
-    console.log('Using FoundryVTT 12+ features');
-}
-```
-
-***
 
 
 ### **Stats API - Statistics and Analytics**
@@ -252,37 +402,41 @@ if (blacksmithUtils.COFFEEPUB.VERSION >= '12.0.0') {
 **Key Methods**:
 ```javascript
 // Get combat statistics
-const combatStats = stats.getCombatStats();
+const combatStats = stats.combat.getCurrentStats();
 
 // Get player statistics
-const playerStats = stats.getPlayerStats();
+const playerStats = await stats.player.getStats(actorId);
 
-// Record custom events
-stats.recordEvent('my-module', 'custom-action', { data: 'value' });
+// Get specific stat categories
+const attackStats = await stats.player.getStatCategory(actorId, 'attacks');
+const roundSummary = stats.combat.getRoundSummary();
 ```
 
 **Usage Examples**:
 ```javascript
-// Track custom module usage
-blacksmithStats.recordEvent('my-module', 'feature-used', {
-    feature: 'combat-tracking',
-    timestamp: Date.now(),
-    userId: game.user.id
-});
+// Get combat statistics
+const combatStats = blacksmithStats.combat.getCurrentStats();
+console.log('Current combat stats:', combatStats);
 
-// Get existing statistics
-const allStats = blacksmithStats.getAllStats();
-console.log('Available statistics:', allStats);
+// Get player statistics for a specific actor
+const playerStats = await blacksmithStats.player.getStats(actorId);
+console.log('Player stats:', playerStats);
+
+// Get specific stat categories
+const attackStats = await blacksmithStats.player.getStatCategory(actorId, 'attacks');
+const healingStats = await blacksmithStats.player.getStatCategory(actorId, 'healing');
 ```
 
 ***
 
 ## **Integration Patterns**
 
+**📚 Note**: For complete, working examples of these patterns, see the **Working Examples** section above.
+
 ### **Module Initialization Pattern**
 ```javascript
 // In your module's main file
-import { BlacksmithAPI } from 'coffee-pub-blacksmith/scripts/blacksmith-api.js';
+import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
 
 Hooks.once('ready', async () => {
     try {
@@ -290,19 +444,25 @@ Hooks.once('ready', async () => {
         const blacksmith = await BlacksmithAPI.get();
         
         // Register with Blacksmith
-        blacksmith.ModuleManager.registerModule('my-module', ['feature1', 'feature2']);
+        blacksmith.ModuleManager.registerModule('my-module', {
+            name: 'My Module',
+            version: '1.0.0',
+            features: [
+                { type: 'actor-tracking', data: { description: 'Tracks actor changes' } }
+            ]
+        });
         
         // Set up hooks
-const hookId = blacksmith.HookManager.registerHook({
-    name: 'updateActor',
-    description: 'My module: Track actor changes',
-    context: 'my-module', // For batch cleanup
-    priority: 3,
-    callback: (actor, changes) => {
-        // My logic here
-        blacksmith.utils.postConsoleAndNotification('My Module', 'Actor updated!', { actorId: actor.id, changes }, false, false);
-    }
-});
+        const hookId = blacksmith.HookManager.registerHook({
+            name: 'updateActor',
+            description: 'My module: Track actor changes',
+            context: 'my-module', // For batch cleanup
+            priority: 3,
+            callback: (actor, changes) => {
+                // My logic here
+                blacksmith.utils.postConsoleAndNotification('my-module', 'Actor updated!', { actorId: actor.id, changes }, false, false);
+            }
+        });
         
         console.log('My module initialized with Blacksmith!');
         
@@ -466,10 +626,10 @@ blacksmithHookStats();
 **Issue: "HookManager is not defined"**
 ```javascript
 // Solution: Ensure proper import
-import { BlacksmithAPI } from 'coffee-pub-blacksmith/scripts/blacksmith-api.js';
+import { BlacksmithAPI } from 'coffee-pub-blacksmith/api/blacksmith-api.js';
 
-// Or use the bridge file approach
-const hookManager = BlacksmithAPI.getHookManager();
+// Use the bridge file approach
+const hookManager = await BlacksmithAPI.getHookManager();
 ```
 
 **Issue: Hook not executing**
@@ -653,11 +813,11 @@ async function testUtilityFunctions() {
     
     try {
         // Test settings access
-        const testValue = blacksmith.utils.getSettingSafely('test', 'default');
+        const testValue = blacksmith.utils.getSettingSafely('test-module', 'test-setting', 'default');
         console.log('✅ Settings access working:', testValue);
         
         // Test logging
-        blacksmith.utils.postConsoleAndNotification('Test', 'Utility test', { testType: 'utility' }, false, false);
+        blacksmith.utils.postConsoleAndNotification('test-module', 'Utility test', { testType: 'utility' }, false, false);
         console.log('✅ Logging working');
         
         // Test sound (if available)
@@ -971,6 +1131,8 @@ Please help me:
 4. Set up proper hook listeners for the 'blacksmithUpdated' event
 5. Follow the initialization timing best practices (use 'ready' phase, not 'init' for accessing data)
 
+IMPORTANT: Use the correct import path: 'coffee-pub-blacksmith/api/blacksmith-api.js'
+
 My module ID is: [YOUR_MODULE_ID]
 My module name is: [YOUR_MODULE_NAME]
 
@@ -1033,10 +1195,13 @@ Please provide working code examples and explain the FoundryVTT lifecycle timing
 
 **Key Functions:**
 
-* blacksmith.registerModule()
+* blacksmith.ModuleManager.registerModule()
 * blacksmith.utils.getSettingSafely()
 * blacksmith.utils.postConsoleAndNotification()
 * Hooks.on('blacksmithUpdated', callback)
+
+**Import Path:**
+* 'coffee-pub-blacksmith/api/blacksmith-api.js'
 
 **Critical Patterns to Follow:**
 
@@ -1134,6 +1299,33 @@ const result = await BlacksmithErrorHandler.safeOperation(
 - **Feature Requests**: Suggest improvements to the API
 - **Examples**: Share your integration patterns with the community
 - **Documentation**: Help improve this documentation
+
+---
+
+## **Summary of Key Integration Points**
+
+### **✅ What Works:**
+- **Import Path**: `'coffee-pub-blacksmith/api/blacksmith-api.js'`
+- **Bridge File**: `BlacksmithAPI` class provides clean access
+- **HookManager**: Full hook management with priority and cleanup
+- **ModuleManager**: Module registration with feature tracking
+- **Utils**: Safe settings access, logging, sound, formatting
+- **Stats API**: Combat and player statistics access
+- **BLACKSMITH Object**: Global constants and choice arrays
+
+### **⚠️ Common Mistakes to Avoid:**
+- **Wrong Import Path**: Don't use `/scripts/` - use `/api/`
+- **Missing Module ID**: Always provide module ID for settings access
+- **Incorrect Parameter Order**: Check parameter documentation carefully
+- **Missing await**: Most API calls are async and require await
+
+### **🔧 Integration Checklist:**
+- [ ] Use correct import path: `/api/blacksmith-api.js`
+- [ ] Wait for Blacksmith to be ready with `BlacksmithAPI.waitForReady()`
+- [ ] Prepend "blacksmith" to variable names to avoid conflicts
+- [ ] Always provide context for hook cleanup
+- [ ] Use proper error handling and availability checks
+- [ ] Test integration with provided console commands
 
 ---
 
