@@ -100,9 +100,10 @@ import { BlacksmithAPI } from '/modules/coffee-pub-blacksmith/api/blacksmith-api
 
 ```javascript
 // === BEGIN: BLACKSMITH API REGISTRATION ===
-// Blacksmoth API is available as global objects
-// Register your module with Blacksmith
-Hooks.once('init', async () => {
+import { BlacksmithAPI } from '/modules/coffee-pub-blacksmith/api/blacksmith-api.js';
+
+// Register your module with Blacksmith (use 'ready' hook for timing safety)
+Hooks.once('ready', async () => {
     try {
         // Get the module manager
         const moduleManager = BlacksmithModuleManager;
@@ -121,6 +122,8 @@ Hooks.once('init', async () => {
 ```
 
 **Why register?**: This tells Blacksmith about your module and enables inter-module features.
+
+**Why 'ready' hook?**: The `ready` hook runs after Blacksmith is fully initialized, ensuring the global objects are available. Using `init` can cause timing issues where the API isn't ready yet.
 
 ## **Step 4: Test Your Integration**
 Use these console commands to verify everything is working:
@@ -1326,8 +1329,8 @@ Hooks.once('init', () => {
     blacksmith.registerModule('my-module', {}); // May fail silently
 });
 
-// GOOD: Proper error handling and availability check
-Hooks.once('init', () => {
+// GOOD: Proper error handling and availability check (use 'ready' hook for timing safety)
+Hooks.once('ready', () => {
     const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
     
     if (blacksmith?.registerModule) {
@@ -1394,7 +1397,7 @@ Please provide complete, working code examples that I can directly implement.
 **Essential Integration Points:**
 
 * Import the bridge file: `import { BlacksmithAPI } from '/modules/coffee-pub-blacksmith/api/blacksmith-api.js'`
-* Register module during 'init' hook using `BlacksmithModuleManager.registerModule()`
+* Register module during 'ready' hook using `BlacksmithModuleManager.registerModule()` (timing safety)
 * Access BLACKSMITH object during 'ready' hook via `BlacksmithConstants`
 * Listen to 'blacksmithUpdated' hook for data updates
 * Use `BlacksmithUtils.getSettingSafely()` for safe settings access
@@ -1402,8 +1405,8 @@ Please provide complete, working code examples that I can directly implement.
 
 **FoundryVTT Lifecycle:**
 
-* 'init': Module registration, basic setup
-* 'ready': Access to populated data, settings registration
+* 'init': Basic module setup (avoid Blacksmith API calls here)
+* 'ready': Module registration, access to populated data, settings registration
 * 'blacksmithUpdated': Real-time data updates
 
 **Key Global Objects:**
