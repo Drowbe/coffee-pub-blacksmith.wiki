@@ -138,7 +138,7 @@ After completing the basic setup, run this comprehensive test suite to verify ev
 Hooks.once('ready', async () => {
 
     // !! IMPORTANT !! SET YOUR MODULE ID HERE !!
-    const TEST_MODULE_ID = MODULE.ID; // <-------- Replace with your actual module ID
+    const TEST_MODULE_ID = YOUR_MODULE_ID; // <-------- Replace with your actual module ID
 
     try {
         // ----- CONSTANTS TEST INSTRUCTIONS
@@ -331,7 +331,7 @@ Hooks.once('ready', async () => {
 
 **How to Use:**
 1. Copy this entire block into your module
-2. Replace `MODULE.ID` with your actual module ID if needed
+2. Replace `YOUR_MODULE_ID` with your actual module ID. (REQUIRED)
 3. Run it and filter console for "API TEST" to see results
 4. Follow the interactive test instructions for hooks
 
