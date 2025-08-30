@@ -44,18 +44,20 @@ https://github.com/Drowbe/coffee-pub-blacksmith/releases/latest/download/module.
 
 ## Documentation  
 
-- [API Reference](./api)  
-- [Getting Started](./getting-started)  
-- [Developer Guide](./developer-guide)  
-- [Console Commands](./console)  
+- [API Reference](https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-Migration-Supplement)  
+- [Getting Started](https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-Migration-Supplement)  
+- [Developer Guide](https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-Migration-Supplement)  
+- [Console Commands](https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-Migration-Supplement)  
 
 ---
 
 ## Related Coffee Pub Modules  
 
-- Coffee Pub Squire – Party management and UI helpers  
-- Coffee Pub Crier – Announcements and in-world messaging  
-- Coffee Pub Bibliosoph – Knowledge and lore tools  
+- [Coffee Pub Squire](https://github.com/Drowbe/coffee-pub-squire) – Party management and UI helpers  
+- [Coffee Pub Crier](https://github.com/Drowbe/coffee-pub-crier) – Announcements and in-world messaging  
+- [Coffee Pub Bibliosoph](https://github.com/Drowbe/coffee-pub-bibliosoph) – Knowledge and lore tools  
+- [Coffee Pub Scribe](https://github.com/Drowbe/coffee-pub-scribe) – Knowledge and lore tools  
+- [Coffee Pub Monarch](https://github.com/Drowbe/coffee-pub-monarch) – Knowledge and lore tools  
 
 ---
 
