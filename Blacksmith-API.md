@@ -809,9 +809,33 @@ const soundChoices = BlacksmithConstants.arrSoundChoices;
 const tableChoices = BlacksmithConstants.arrTableChoices;
 ```
 
+**💡 Explore All Utilities**: Use the console command `BlacksmithAPIUtils()` to see a complete list of all available utility functions and their current values.
+
 **⚠️ PENDING MIGRATION**: The `COFFEEPUB` constants (like `COFFEEPUB.SOUNDNOTIFICATION01`) are currently being migrated to a new system. These will be available via `BlacksmithConstants` once the migration is complete.
 
 **Available Utilities**:
+
+| Function | Type | Description | Parameters |
+|----------|------|-------------|------------|
+| `postConsoleAndNotification` | Function | Console logging with debug support | `(moduleId, message, result, debug, notification)` |
+| `playSound` | Async Function | Sound playback | `(sound, volume, loop, broadcast)` |
+| `getSettingSafely` | Function | Safe settings access | `(moduleId, settingKey, defaultValue)` |
+| `setSettingSafely` | Function | Safe settings modification | `(moduleId, settingKey, value)` |
+| `formatTime` | Function | Time formatting utilities | `(ms, format)` |
+| `generateFormattedDate` | Function | Date formatting utilities | `(format)` |
+| `trimString` | Function | String truncation | `(str, maxLength)` |
+| `toSentenceCase` | Function | Text case conversion | `(str)` |
+| `getActorId` | Function | Get actor ID by name | `(actorName)` |
+| `getTokenImage` | Function | Get token image | `(tokenDoc)` |
+| `getPortraitImage` | Function | Get actor portrait | `(actor)` |
+| `getTokenId` | Function | Get token ID by name | `(tokenName)` |
+| `objectToString` | Function | Convert object to string | `(obj)` |
+| `stringToObject` | Function | Convert string to object | `(str)` |
+| `convertSecondsToRounds` | Function | Convert seconds to rounds | `(numSeconds)` |
+| `rollCoffeePubDice` | Async Function | Roll dice with Coffee Pub system | `(roll)` |
+| `resetModuleSettings` | Function | Reset module settings | `(moduleId)` |
+
+**Quick Examples**:
 ```javascript
 // Console logging with debug support
 utils.postConsoleAndNotification(
@@ -846,6 +870,14 @@ utils.setSettingSafely('my-module-id', 'setting-key', 'newValue');
 // Time and formatting utilities
 const formattedTime = utils.formatTime(ms, 'colon');
 const formattedDate = utils.generateFormattedDate('YYYY-MM-DD');
+
+// Newly exposed functions for Scribe and other modules:
+const tokenId = utils.getTokenId("My Token");
+const objString = utils.objectToString({ key: "value" });
+const obj = utils.stringToObject("key=value|other=data");
+const rounds = utils.convertSecondsToRounds(30);
+const diceResult = await utils.rollCoffeePubDice("2d20");
+utils.resetModuleSettings("my-module-id");
 ```
 
 **Usage Examples**:
