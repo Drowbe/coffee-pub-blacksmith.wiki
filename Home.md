@@ -56,8 +56,8 @@ https://github.com/Drowbe/coffee-pub-blacksmith/releases/latest/download/module.
 - [Coffee Pub Squire](https://github.com/Drowbe/coffee-pub-squire) – Party management and UI helpers  
 - [Coffee Pub Crier](https://github.com/Drowbe/coffee-pub-crier) – Announcements and in-world messaging  
 - [Coffee Pub Bibliosoph](https://github.com/Drowbe/coffee-pub-bibliosoph) – Knowledge and lore tools  
-- [Coffee Pub Scribe](https://github.com/Drowbe/coffee-pub-scribe) – Knowledge and lore tools  
-- [Coffee Pub Monarch](https://github.com/Drowbe/coffee-pub-monarch) – Knowledge and lore tools  
+- [Coffee Pub Scribe](https://github.com/Drowbe/coffee-pub-scribe) – Narration and Journal tools  
+- [Coffee Pub Monarch](https://github.com/Drowbe/coffee-pub-monarch) – Module and settings management  
 
 ---
 
