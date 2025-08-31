@@ -497,6 +497,8 @@ For detailed information about what each command returns and displays:
 | `BlacksmithAPIUtils()` | Object | Complete list of utility functions |
 | `BlacksmithAPISettings()` | Object | All current configuration values |
 | `BlacksmithAPIConstants()` | Object | Constants, themes, and sounds |
+| `BlacksmithAPIGenerateConstants()` | Object | Test the new constants generation system |
+| `BlacksmithAPIAssetLookup()` | Object | Test the new Asset Lookup Tool |
 | `BlacksmithAPIManualReady()` | `true`/`false` | Manual readiness check for debugging |
 
 ## **✅ What You Should See:**
@@ -516,6 +518,160 @@ For detailed information about what each command returns and displays:
 ```
 
 **💡 Pro Tip**: Start with `BlacksmithAPIStatus()` - it's the quickest way to verify your integration is working!
+
+---
+
+# **🔍 Asset Lookup Tool (NEW!)**
+
+## **Overview**
+
+The **Asset Lookup Tool** provides flexible, tag-based access to all Blacksmith assets (sounds, images, themes, etc.) while maintaining backward compatibility with existing constants.
+
+### **Key Benefits:**
+- **🔄 Flexible Access**: Find assets by type, category, and tags
+- **⚡ Performance**: Constants still exist for frequently used items
+- **🏷️ Smart Tagging**: Organize assets with multiple descriptive tags
+- **🔄 Auto-Generation**: Constants generated from data collections
+- **🔧 Future-Proof**: Easy to add new asset types and categories
+
+## **Data Structure**
+
+Each asset now includes enhanced metadata:
+
+```javascript
+{
+    "name": "Interface: Error 01",
+    "id": "modules/coffee-pub-blacksmith/sounds/interface-error-01.mp3",
+    "constantname": "SOUNDERROR01",
+    "path": "modules/coffee-pub-blacksmith/sounds/interface-error-01.mp3",
+    "tags": ["interface", "error"],
+    "type": "sound",
+    "category": "interface"
+}
+```
+
+### **Fields:**
+- **`name`**: Human-readable display name
+- **`id`**: Unique identifier
+- **`constantname`**: Generated constant name (for backward compatibility)
+- **`path`**: File path or reference
+- **`tags`**: Array of descriptive tags
+- **`type`**: Asset type (sound, image, theme, etc.)
+- **`category`**: Asset category (interface, background, etc.)
+
+## **Usage Examples**
+
+### **1. Get Assets by Type and Tags**
+```javascript
+// Get all interface sounds tagged as "error"
+const errorSounds = assetLookup.getByTypeAndTags('sound', 'interface', ['error']);
+
+// Get all monster banners
+const monsterBanners = assetLookup.getByTypeAndTags('image', 'banner', ['monster']);
+
+// Get all flying monster banners
+const flyingMonsters = assetLookup.getByTypeAndTags('image', 'banner', ['monster', 'flying']);
+```
+
+### **2. Get Assets by Category**
+```javascript
+// Get all interface assets
+const interfaceAssets = assetLookup.getByCategory('interface');
+
+// Get all background assets
+const backgroundAssets = assetLookup.getByCategory('background');
+```
+
+### **3. Search by Criteria**
+```javascript
+// Find assets with "error" in name, type sound, category interface
+const errorInterfaceSounds = assetLookup.searchByCriteria({
+    name: 'error',
+    type: 'sound',
+    category: 'interface'
+});
+
+// Find all assets tagged with "notification"
+const notificationAssets = assetLookup.searchByCriteria({
+    tags: ['notification']
+});
+```
+
+### **4. Get UI Choices**
+```javascript
+// Get choices for dropdown (returns { id: name, ... })
+const soundChoices = assetLookup.getChoices('sound', 'interface');
+
+// Get choices for specific tag combination
+const errorSoundChoices = assetLookup.getChoices('sound', 'interface', ['error']);
+```
+
+### **5. Random Asset Selection**
+```javascript
+// Get random error sound
+const randomErrorSound = assetLookup.getRandom('sound', 'interface', ['error']);
+
+// Get random monster banner
+const randomMonsterBanner = assetLookup.getRandom('image', 'banner', ['monster']);
+```
+
+### **6. Backward Compatibility**
+```javascript
+// Constants still work exactly as before
+const errorSound = SOUNDERROR01; // Generated from data collections
+
+// Or use the lookup tool
+const errorSoundPath = assetLookup.getConstant('SOUNDERROR01');
+```
+
+## **Common Use Cases**
+
+### **Settings Dropdowns**
+```javascript
+// "Show me all sounds in interface category tagged as error"
+const errorInterfaceSounds = assetLookup.getByTypeAndTags('sound', 'interface', ['error']);
+// Returns: [SOUNDERROR01, SOUNDERROR02, SOUNDERROR03, ...]
+```
+
+### **Dynamic Asset Selection**
+```javascript
+// "Get a random monster banner for this encounter"
+const encounterBanner = assetLookup.getRandom('image', 'banner', ['monster']);
+
+// "Find all flying creatures for aerial combat"
+const aerialAssets = assetLookup.searchByCriteria({
+    tags: ['flying'],
+    type: 'image'
+});
+```
+
+### **Asset Organization**
+```javascript
+// "Get all assets related to fire damage"
+const fireAssets = assetLookup.searchByCriteria({
+    tags: ['fire', 'damage']
+});
+
+// "Get all interface sounds for buttons"
+const buttonSounds = assetLookup.getByTypeAndTags('sound', 'interface', ['button']);
+```
+
+## **Testing the Tool**
+
+Use the console command to test all functionality:
+
+```javascript
+// Test the Asset Lookup Tool
+BlacksmithAPIAssetLookup();
+```
+
+This will test:
+- ✅ Tag-based lookups
+- ✅ Category searches
+- ✅ Criteria searches
+- ✅ Choice generation
+- ✅ Random selection
+- ✅ Constant generation
 
 ---
 
@@ -811,7 +967,31 @@ const tableChoices = BlacksmithConstants.arrTableChoices;
 
 **💡 Explore All Utilities**: Use the console command `BlacksmithAPIUtils()` to see a complete list of all available utility functions and their current values.
 
-**⚠️ PENDING MIGRATION**: The `COFFEEPUB` constants (like `COFFEEPUB.SOUNDNOTIFICATION01`) are currently being migrated to a new system. These will be available via `BlacksmithConstants` once the migration is complete.
+**✅ MIGRATION COMPLETE**: The `COFFEEPUB` constants (like `COFFEEPUB.SOUNDNOTIFICATION01`) have been successfully migrated to a new data-driven system. These are now available via both `window.COFFEEPUB` and `BlacksmithConstants` for backward compatibility.
+
+## **🎯 Constants System - Current State**
+
+### **Available Constants:**
+- **Sound Constants**: `COFFEEPUB.SOUNDNOTIFICATION01`, `COFFEEPUB.SOUNDBUTTON01`, `COFFEEPUB.SOUNDSUCCESS`, etc.
+- **Background Constants**: `COFFEEPUB.BACKSKILLCHECK`, `COFFEEPUB.BACKABILITYCHECK`, `COFFEEPUB.BACKSAVINGTHROW`, etc.
+- **Theme Constants**: `COFFEEPUB.THEMEDEFAULT`, `COFFEEPUB.THEMEBLUE`, `COFFEEPUB.THEMERED`, etc.
+- **Icon Constants**: `COFFEEPUB.ICONNONE`, `COFFEEPUB.ICONCHESSQUEEN`, `COFFEEPUB.ICONSHIELD`, etc.
+- **Volume Constants**: `COFFEEPUB.SOUNDVOLUMESOFT`, `COFFEEPUB.SOUNDVOLUMENORMAL`, `COFFEEPUB.SOUNDVOLUMELOUD`
+
+### **Access Methods:**
+```javascript
+// Method 1: Direct COFFEEPUB access (recommended for existing code)
+const sound = COFFEEPUB.SOUNDNOTIFICATION01;
+const theme = COFFEEPUB.THEMEDEFAULT;
+
+// Method 2: BlacksmithConstants (alternative access)
+const sound = BlacksmithConstants.SOUNDNOTIFICATION01;
+const theme = BlacksmithConstants.THEMEDEFAULT;
+
+// Method 3: Asset Lookup (for tag-based searching)
+const assetLookup = BlacksmithAPI.getAssetLookup();
+const sounds = assetLookup.findByTag('notification');
+```
 
 **Available Utilities**:
 
@@ -847,21 +1027,20 @@ utils.postConsoleAndNotification(
 );
 
 // Sound playback - use predefined constants or full paths
-// ⚠️ PENDING MIGRATION: COFFEEPUB constants will be available via BlacksmithConstants once migration is complete
-utils.playSound('modules/coffee-pub-blacksmith/sounds/interface-notification-01.mp3', 0.8); // Use direct paths for now
-utils.playSound('modules/coffee-pub-blacksmith/sounds/interface-notification-02.mp3', 0.5); // Custom path
+// ✅ MIGRATION COMPLETE: COFFEEPUB constants are now available via both window.COFFEEPUB and BlacksmithConstants
+utils.playSound(COFFEEPUB.SOUNDNOTIFICATION01, COFFEEPUB.SOUNDVOLUMENORMAL); // Use constants
+utils.playSound('modules/coffee-pub-blacksmith/sounds/interface-notification-02.mp3', 0.5); // Or custom paths
 
-// ⚠️ PENDING MIGRATION: Available sound constants will be documented here once migration is complete
-// These will include:
-// - Various notification sounds
-// - Button click sounds  
-// - Pop/interface sounds
-// - Book-related sounds
-// - Chest/loot sounds
-// - Weapon sounds
-// - Musical instrument sounds
-// - Reaction sounds (battlecry, etc.)
-// - Volume constants
+// ✅ Available sound constants include:
+// - Various notification sounds (SOUNDNOTIFICATION01-15)
+// - Button click sounds (SOUNDBUTTON01-12)
+// - Pop/interface sounds (SOUNDPOP01-03)
+// - Book-related sounds (SOUNDEFFECTBOOK01-04)
+// - Chest/loot sounds (SOUNDEFFECTCHEST01-02)
+// - Weapon sounds (SOUNDEFFECTWEAPON01-03)
+// - Musical instrument sounds (SOUNDEFFECTINSTRUMENT01-04)
+// - Reaction sounds (SOUNDEFFECTREACTION04, SOUNDREACTIONAHHHH, etc.)
+// - Volume constants (SOUNDVOLUMESOFT, SOUNDVOLUMENORMAL, SOUNDVOLUMELOUD, SOUNDVOLUMEMAX)
 
 // Settings management
 const setting = utils.getSettingSafely('my-module-id', 'setting-key', 'default');
@@ -892,8 +1071,8 @@ BlacksmithUtils.postConsoleAndNotification(
 );
 
 // Play sounds for user feedback
-// ⚠️ PENDING MIGRATION: Use direct paths until COFFEEPUB constants are migrated
-BlacksmithUtils.playSound('modules/coffee-pub-blacksmith/sounds/fanfare-success-2.mp3', 0.8); // Success notification sound
+// ✅ MIGRATION COMPLETE: Use COFFEEPUB constants for predefined sounds
+BlacksmithUtils.playSound(COFFEEPUB.SOUNDSUCCESS, COFFEEPUB.SOUNDVOLUMENORMAL); // Success notification sound
 
 // Access Blacksmith version and constants
 console.log('Blacksmith version:', game.modules.get('coffee-pub-blacksmith')?.api?.version);
