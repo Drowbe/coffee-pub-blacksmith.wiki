@@ -1,8 +1,25 @@
-# My menu
+# Quick Links
 * [Home][home]
-* [Technical documentation][techdocs]
-* [User manual][usermanual]
+* [Console Commands][console]
+* [API Utilities][utilities]
 
-[home]: https://github.com/myproject/wiki/Home
-[techdocs]: https://github.com/myproject/wiki/Technical-documentation
-[usermanual]: https://github.com/myproject/wiki/User-manual
+# Architecture
+* [Core][architecture-core]
+* [Hook Manager][architecture-hooks]
+* [Socket Manager][architecture-sockets]
+
+# API Documentation
+* [Architecture][api-core]
+* [API][api-supplement]
+
+
+[home]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki
+[console]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#console-commands---complete-reference
+[utilities]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#-constants-system---current-state
+
+[architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
+[architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
+[architecture-sockets]: 
+
+[api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
+[api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
