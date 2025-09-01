@@ -19,7 +19,7 @@
 
 [architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
 [architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
-[architecture-sockets]: 
+[architecture-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Socket-Manager
 
 [api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
