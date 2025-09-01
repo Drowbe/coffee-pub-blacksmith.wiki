@@ -50,7 +50,7 @@ Coffee Pub Blacksmith offers a clean, reliable integration path for external mod
 - ✅ **Offers debugging tools** - Console commands to verify integration
 - ✅ **Simple direct access** - No async/await complexity
 
-## **🚧 Current API Status - What's Working vs What's Pending**
+## **✅ Current API Status - What's Available**
 
 ### **✅ Available Now (Fully Functional)**
 - **Hook Management**: Register and manage FoundryVTT hooks
@@ -58,30 +58,10 @@ Coffee Pub Blacksmith offers a clean, reliable integration path for external mod
 - **Module Registration**: Register your module with Blacksmith
 - **Statistics API**: Access combat and player statistics
 - **Core Constants**: Theme choices, sound choices, background image choices
+- **Asset Constants**: All sound, image, theme, and volume constants
+- **Asset Lookup Tool**: Tag-based asset searching and filtering
+- **Data Structure**: New `id`/`value`/`path` separation for enhanced asset management
 
-### **⚠️ Pending Migration (Use Alternatives)**
-- **Sound Constants**: `COFFEEPUB.SOUNDNOTIFICATION01` → Use direct file paths
-- **Image Constants**: `COFFEEPUB.BACKSKILLCHECK` → Use direct file paths  
-- **Volume Constants**: `COFFEEPUB.SOUNDVOLUMENORMAL` → Use hardcoded values (0.7)
-- **Asset Constants**: All `COFFEEPUB.*` constants → Will be `BlacksmithConstants.*` after migration
-
-### **📝 Migration Workarounds**
-```javascript
-// Instead of: COFFEEPUB.SOUNDNOTIFICATION01
-// Use: 'modules/coffee-pub-blacksmith/sounds/interface-notification-01.mp3'
-
-// Instead of: COFFEEPUB.SOUNDVOLUMENORMAL  
-// Use: 0.8 (or your preferred volume)
-
-// Instead of: COFFEEPUB.BACKSKILLCHECK
-// Use: 'modules/coffee-pub-blacksmith/images/banners/banners-damage-radiant-2.webp'
-
-// Instead of: COFFEEPUB.SOUNDEFFECTREACTION04 (battlecry)
-// Use: 'modules/coffee-pub-blacksmith/sounds/battlecry.mp3'
-
-// Instead of: COFFEEPUB.SOUNDSUCCESS
-// Use: 'modules/coffee-pub-blacksmith/sounds/fanfare-success-2.mp3'
-```
 
 ## **Integration Philosophy**
 
@@ -534,6 +514,7 @@ The **Asset Lookup Tool** provides flexible, tag-based access to all Blacksmith 
 - **🏷️ Smart Tagging**: Organize assets with multiple descriptive tags
 - **🔄 Auto-Generation**: Constants generated from data collections
 - **🔧 Future-Proof**: Easy to add new asset types and categories
+- **📊 Enhanced Structure**: New `id`/`value`/`path` separation for better asset management
 
 ## **Data Structure**
 
@@ -1603,7 +1584,7 @@ async function testUtilityFunctions() {
         
         // Test sound (if available)
         if (BlacksmithUtils.playSound) {
-            // ⚠️ PENDING MIGRATION: Use direct path until COFFEEPUB constants are migrated
+            // ✅ MIGRATION COMPLETE: COFFEEPUB constants are now available
             BlacksmithUtils.playSound('modules/coffee-pub-blacksmith/sounds/interface-notification-01.mp3', 0.8);
             console.log('✅ Sound playback working');
         }
