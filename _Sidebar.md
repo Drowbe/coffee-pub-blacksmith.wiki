@@ -23,3 +23,5 @@
 
 [api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
+
+All content is only as accurate as the time this solo developer has available to create it.
