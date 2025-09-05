@@ -9,8 +9,8 @@
 * [Socket Manager][architecture-sockets]
 
 # API Documentation
-* [Architecture][api-core]
-* [API][api-supplement]
+* [API Core][api-core]
+* [API Supplement][api-supplement]
 
 
 [home]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki
