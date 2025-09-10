@@ -2,7 +2,7 @@
 * [Home][home]
 * [Console Commands][console]
 * [API Utilities][utilities]
-* [Todo List]{todo]
+* [Todo List][todo]
 
 # Architecture
 * [Core][architecture-core]
