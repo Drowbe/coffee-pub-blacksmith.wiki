@@ -10,6 +10,7 @@
 
 # API Documentation
 * [API Core][api-core]
+* [API Toolbar][api-toolbar]
 * [API Supplement][api-supplement]
 
 
