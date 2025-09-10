@@ -1035,6 +1035,7 @@ const sounds = assetLookup.findByTag('notification');
 | `objectToString` | Function | Convert object to string | `(obj)` |
 | `stringToObject` | Function | Convert string to object | `(str)` |
 | `convertSecondsToRounds` | Function | Convert seconds to rounds | `(numSeconds)` |
+| `convertSecondsToString` | Function | Convert seconds to human-readable string | `(numSeconds)` |
 | `rollCoffeePubDice` | Async Function | Roll dice with Coffee Pub system | `(roll)` |
 | `resetModuleSettings` | Function | Reset module settings | `(moduleId)` |
 | `getOpenAIReplyAsHtml` | Async Function | Get AI response as HTML | `(query)` |
@@ -1080,6 +1081,7 @@ const tokenId = utils.getTokenId("My Token");
 const objString = utils.objectToString({ key: "value" });
 const obj = utils.stringToObject("key=value|other=data");
 const rounds = utils.convertSecondsToRounds(30);
+const timeString = utils.convertSecondsToString(3600); // "1 HR (600 ROUNDS)"
 const diceResult = await utils.rollCoffeePubDice("2d20");
 utils.resetModuleSettings("my-module-id");
 ```
