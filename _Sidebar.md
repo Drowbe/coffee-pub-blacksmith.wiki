@@ -23,6 +23,7 @@
 [architecture-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Socket-Manager
 
 [api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
+[api-toolbar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Toolbar
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
 
 All content is only as accurate as the time this solo developer has available to create it.
