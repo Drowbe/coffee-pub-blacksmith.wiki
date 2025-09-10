@@ -2,6 +2,7 @@
 * [Home][home]
 * [Console Commands][console]
 * [API Utilities][utilities]
+* [Todo List]{todo]
 
 # Architecture
 * [Core][architecture-core]
@@ -17,6 +18,8 @@
 [home]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki
 [console]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#console-commands---complete-reference
 [utilities]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#-constants-system---current-state
+[todo]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Todo
+
 
 [architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
 [architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
