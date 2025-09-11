@@ -38,6 +38,8 @@ const success = blacksmith.registerToolbarTool('my-custom-tool', {
     moduleId: "my-module",  // Optional: your module ID
     gmOnly: false,          // Optional: whether tool is GM-only
     leaderOnly: false,      // Optional: whether tool is leader-only
+    onCoffeePub: true,      // Optional: show in Blacksmith toolbar (default: true)
+    onFoundry: false,       // Optional: show in FoundryVTT toolbar (default: false)
     onClick: () => {
         // Your tool logic here
         console.log("My custom tool clicked!");
