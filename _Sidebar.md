@@ -8,6 +8,7 @@
 * [Core][architecture-core]
 * [Hook Manager][architecture-hooks]
 * [Socket Manager][architecture-sockets]
+* [Image Replacement][architecture-imagereplacement]
 
 # API Documentation
 * [API Core][api-core]
@@ -25,6 +26,7 @@
 [architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
 [architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
 [architecture-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Socket-Manager
+[architecture-imagereplacement]https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Image-Replacement-Architecture
 
 [api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
 [api-toolbar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Toolbar
