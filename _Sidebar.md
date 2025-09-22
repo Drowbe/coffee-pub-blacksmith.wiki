@@ -3,6 +3,7 @@
 * [Console Commands][console]
 * [API Utilities][utilities]
 * [Todo List][todo]
+* [Get Started AI Prompt][getstartedaiprompt]
 
 # Architecture
 * [Core][architecture-core]
@@ -22,7 +23,7 @@
 [console]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#console-commands---complete-reference
 [utilities]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#-constants-system---current-state
 [todo]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Todo
-
+[getstartedaiprompt]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Get-Started-AI-Prompt
 
 [architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
 [architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
