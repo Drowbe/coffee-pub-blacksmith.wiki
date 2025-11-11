@@ -13,6 +13,7 @@ I am integrating my Foundry VTT module with Coffee Pub Blacksmith. Please review
 - **Toolbar API**: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Toolbar
 - **Menubar API**: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Menubar
 - **OpenAI API**: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-OpenAI
+- **Stats API**: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Stats
 
 ## CRITICAL REQUIREMENTS
 - **Function Dependencies**: All menubar onClick functions must be self-contained with all dependencies imported
