@@ -15,6 +15,7 @@
 * [API Core][api-core]
 * [API Toolbar][api-toolbar]
 * [API Menubar][api-menubar]
+* [API Canvas][api-canvas]
 * [API Stats][api-stats]
 * [API OpenAI][api-openai]
 * [API Supplement][api-supplement]
@@ -34,6 +35,7 @@
 [api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
 [api-toolbar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Toolbar
 [api-menubar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Menubar
+[api-canvas]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Canvas
 [api-stats]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Stats
 [api-openai]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-OpenAI
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
