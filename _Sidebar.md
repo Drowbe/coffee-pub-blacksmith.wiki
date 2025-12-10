@@ -5,21 +5,21 @@
 * [Todo List][todo]
 * [Get Started AI Prompt][getstartedaiprompt]
 
-# Architecture
-* [Core][architecture-core]
-* [Hook Manager][architecture-hooks]
-* [Socket Manager][architecture-sockets]
-* [Image Replacement][architecture-imagereplacement]
-
 # API Documentation
 * [API Core][api-core]
 * [API Toolbar][api-toolbar]
 * [API Menubar][api-menubar]
 * [API Canvas][api-canvas]
+* [API Sockets][api-sockets]
 * [API Stats][api-stats]
 * [API OpenAI][api-openai]
 * [API Supplement][api-supplement]
 
+# Architecture
+* [Core][architecture-core]
+* [Hook Manager][architecture-hooks]
+* [Socket Manager][architecture-sockets]
+* [Image Replacement][architecture-imagereplacement]
 
 [home]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki
 [console]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith#console-commands---complete-reference
@@ -27,17 +27,18 @@
 [todo]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Todo
 [getstartedaiprompt]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Get-Started-AI-Prompt
 
-[architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
-[architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
-[architecture-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Socket-Manager
-[architecture-imagereplacement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Image-Replacement-Architecture
-
 [api-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Core-Blacksmith
 [api-toolbar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Toolbar
 [api-menubar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Menubar
 [api-canvas]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Canvas
+[api-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Sockets
 [api-stats]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Stats
 [api-openai]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-OpenAI
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
+
+[architecture-core]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Core
+[architecture-hooks]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Architecture:-Hook-Manager
+[architecture-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Socket-Manager
+[architecture-imagereplacement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/Image-Replacement-Architecture
 
 All content is only as accurate as the time this solo developer has available to create it.
