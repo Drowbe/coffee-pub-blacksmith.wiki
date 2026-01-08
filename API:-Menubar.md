@@ -25,22 +25,35 @@ if (blacksmith?.registerMenubarTool) {
 
 ### 2. Register a Tool
 
+**Best Practice:** Always explicitly set all optional parameters for clarity and consistency. This makes your code more maintainable and follows the recommended approach.
+
 ```javascript
-// Register a custom tool
+// Register a custom tool with all parameters explicitly set
 const success = blacksmith.registerMenubarTool('my-custom-tool', {
-    icon: "fa-solid fa-dice-d20",
-    name: "my-custom-tool",
-    title: "My Custom Tool",
-    zone: "left",              // Optional: left, middle, right (default: left)
-    order: 5,                  // Optional: order within zone (lower numbers appear first)
-    moduleId: "my-module",     // Optional: your module ID
-    gmOnly: false,             // Optional: whether tool is GM-only
-    leaderOnly: false,         // Optional: whether tool is leader-only
-    visible: true,             // Optional: whether tool is visible (can be function)
-    onClick: () => {
+    // Required parameters
+    icon: "fa-solid fa-dice-d20",      // FontAwesome icon class
+    name: "my-custom-tool",             // Tool name (used for data-tool attribute)
+    title: "My Custom Tool",            // Tooltip text (can be a function for dynamic content)
+    onClick: () => {                    // Click handler function
         // Your tool logic here
         console.log("My custom tool clicked!");
-    }
+    },
+    
+    // Optional parameters - recommended to set explicitly
+    tooltip: "My Custom Tool",          // Optional: explicit tooltip (defaults to title if omitted)
+    zone: "left",                       // Optional: "left", "middle", "right" (default: "left")
+    group: "general",                   // Optional: group name (default: "general")
+    groupOrder: 999,                    // Optional: group order (default: 999, appears last)
+    order: 5,                           // Optional: order within group (default: 999)
+    moduleId: "my-module",              // Optional: module identifier (default: "unknown")
+    gmOnly: false,                      // Optional: GM-only visibility (default: false)
+    leaderOnly: false,                  // Optional: leader-only visibility (default: false)
+    visible: true,                      // Optional: visibility (can be function) (default: true)
+    toggleable: false,                  // Optional: toggleable behavior (default: false)
+    active: false,                      // Optional: initial active state for toggleable tools (default: false)
+    iconColor: null,                    // Optional: icon color - any valid CSS color (default: null)
+    buttonNormalTint: null,             // Optional: normal button background color - any valid CSS color (default: null)
+    buttonSelectedTint: null            // Optional: selected button background color - any valid CSS color (default: null)
 });
 
 if (success) {
@@ -49,6 +62,8 @@ if (success) {
     console.log("Failed to register tool");
 }
 ```
+
+**Note:** While many parameters are optional, explicitly setting them ensures your code is clear, maintainable, and follows best practices. The system will work with just the required parameters, but for production code, we recommend setting all optional parameters explicitly.
 
 ## API Reference
 
@@ -274,16 +289,43 @@ Checks if a tool is registered.
 
 #### `getMenubarToolsByZone()`
 
-Gets all tools organized by their zones.
+Gets all tools organized by their zones, groups, and modules.
 
-**Returns:** `Object` - Object with zone arrays containing visible tools
+**Returns:** `Object` - Object with zones containing groups, which contain module arrays with tools
 ```javascript
 {
-    left: [/* array of left zone tools */],
-    middle: [/* array of middle zone tools */],
-    right: [/* array of right zone tools */]
+    left: {
+        "combat": [
+            { moduleId: "blacksmith-core", tools: [/* tool objects */], isBlacksmith: true },
+            { moduleId: "other-module", tools: [/* tool objects */], isBlacksmith: false }
+        ],
+        "general": [
+            { moduleId: "blacksmith-core", tools: [/* tool objects */], isBlacksmith: true }
+        ]
+    },
+    middle: {
+        "utility": [
+            { moduleId: "blacksmith-core", tools: [/* tool objects */], isBlacksmith: true }
+        ],
+        "general": [...]
+    },
+    right: {
+        "general": [...]
+    }
 }
 ```
+
+**Structure:**
+- **Zone** (`left`, `middle`, `right`): Top-level organization
+- **Group** (e.g., `"combat"`, `"utility"`, `"general"`): Groups within each zone, sorted by `groupOrder`
+- **Module Array**: Array of objects, each containing:
+  - `moduleId` (string): The module identifier
+  - `tools` (Array): Array of tool objects for this module
+  - `isBlacksmith` (boolean): Whether this module is Blacksmith
+- Tools within each module are sorted by their `order` value
+- Modules within a group are sorted with Blacksmith first, then by minimum tool `order` value
+
+**Note:** Only visible tools are included in the returned structure. Tools filtered by `gmOnly`, `leaderOnly`, or `visible` are excluded.
 
 ## Menubar Zones
 
@@ -326,13 +368,23 @@ blacksmith.registerMenubarTool('my-conditional-tool', {
     icon: "fa-solid fa-eye",
     name: "my-conditional-tool",
     title: "Conditional Tool",
+    tooltip: "Conditional Tool",
     zone: "left",
+    group: "general",
+    groupOrder: 999,
     order: 20,
     moduleId: "my-module",
+    gmOnly: false,
+    leaderOnly: false,
     visible: () => {
         // Only show if certain conditions are met
         return game.user.isGM || game.settings.get('my-module', 'enableFeature');
     },
+    toggleable: false,
+    active: false,
+    iconColor: null,
+    buttonNormalTint: null,
+    buttonSelectedTint: null,
     onClick: () => {
         // Tool logic
     }
@@ -1377,8 +1429,20 @@ blacksmith.registerMenubarTool('cartographer-toggle', {
     icon: 'fa-solid fa-map',
     name: 'cartographer-toggle',
     title: 'Toggle Cartographer Tools',
+    tooltip: 'Toggle Cartographer Tools',
     zone: 'left',
-    toggleable: true,  // Important: Make it toggleable
+    group: 'general',
+    groupOrder: 999,
+    order: 20,
+    moduleId: 'coffee-pub-cartographer',
+    gmOnly: false,
+    leaderOnly: false,
+    visible: true,
+    toggleable: true,  // Important: Make it toggleable for active state syncing
+    active: false,
+    iconColor: null,
+    buttonNormalTint: null,
+    buttonSelectedTint: null,
     onClick: () => {
         blacksmith.toggleSecondaryBar('cartographer');
     }
