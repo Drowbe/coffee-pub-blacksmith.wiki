@@ -6,7 +6,7 @@ This document serves as the authoritative reference for the Coffee Pub Blacksmit
 
 ## Overview
 
-Blacksmith publishes a global `BlacksmithStats` helper (installed by the API bridge) that becomes available once the module finishes initializing. The stats engine only activates on GM clients when the `trackCombatStats` and `trackPlayerStats` world settings are enabled. Consumers should wait for the Foundry `ready` hook—or call `BlacksmithAPI.waitForReady()`—before interacting with the API. The implementation targets Foundry VTT v12 while maintaining compatibility plans for v13.
+Blacksmith publishes a global `BlacksmithStats` helper (installed by the API bridge) that becomes available once the module finishes initializing. The stats engine only activates on GM clients when the `trackCombatStats` and `trackPlayerStats` world settings are enabled. Consumers should wait for the Foundry `ready` hook—or call `BlacksmithAPI.waitForReady()`—before interacting with the API. The implementation requires Foundry VTT v13 or later.
 
 ---
 
@@ -17,7 +17,7 @@ The stats system splits responsibilities across multiple scopes:
 - **Round scope (`CombatStats.currentStats`)**: ephemeral data for the active round, stored in memory and mirrored to the combat flag. It resets when a new round begins.
 - **Combat scope (`CombatStats.combatStats`)**: aggregate-only data for the active combat. Totals live in `combatStats.totals` (damage, healing, attack counts) alongside per-participant summaries and top moment highlights. Raw event arrays are discarded when the summary is generated.
 - **Lifetime scope (`CPBPlayerStats` on actor flags)**: permanent per-actor records covering attacks, healing, and turn metrics. Only GMs modify this data.
-- **Session scope (`CPBPlayerStats._sessionStats`)**: GM-only in-memory Map keyed by actor ID to hold transient session information (pending attacks, current combat turns). Reset on world reload.
+- **Session scope (`CPBPlayerStats._sessionStats`)**: GM-only in-memory Map keyed by actor ID to hold transient session information (combat tracking, current combat turns). Reset on world reload.
 - **Bounded arrays**: `_boundedPush` applies limits (default 1000 entries) to round and actor logs. The persisted combat history stored in the `combatHistory` world setting keeps only the newest twenty summaries.
 
 ---
@@ -37,7 +37,7 @@ The stats system splits responsibilities across multiple scopes:
 
 - `getStats(actorId: string) -> Promise<object | null>` returns the full stats structure stored on the actor flag, initializing missing data when necessary.
 - `getLifetimeStats(actorId: string) -> Promise<object | null>` extracts only the `stats.lifetime` segment.
-- `getSessionStats(actorId: string) -> object` returns the GM-only in-memory session record (combats array, turns, pending attacks).
+- `getSessionStats(actorId: string) -> object` returns the GM-only in-memory session record (combats array, combat tracking, current combat state).
 - `getStatCategory(actorId: string, category: string) -> Promise<object | null>` resolves an individual lifetime category such as `attacks`, `healing`, or `turnStats`.
 
 Lifetime data persists on the actor flag, while session data remains transient in `_sessionStats`. External consumers should treat returned objects as read-only unless coordinating changes with the Blacksmith maintainers.
@@ -51,7 +51,7 @@ Player-facing aggregates such as `totalHits`, `totalMisses`, `criticals`, and `f
 const actor = canvas.tokens.controlled[0]?.actor;
 if (actor) {
     const stats = await BlacksmithStats.player.getStats(actor.id);
-    console.log('Full stats', actor.name, stats);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Full stats', { actor: actor.name, stats }, false, false);
 }
 ```
 
@@ -60,7 +60,7 @@ if (actor) {
 const actor = canvas.tokens.controlled[0]?.actor;
 if (actor) {
     const lifetime = await BlacksmithStats.player.getLifetimeStats(actor.id);
-    console.log('Lifetime attacks', lifetime?.attacks);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Lifetime attacks', lifetime?.attacks, false, false);
 }
 ```
 
@@ -69,7 +69,7 @@ if (actor) {
 const actor = canvas.tokens.controlled[0]?.actor;
 if (actor) {
     const session = BlacksmithStats.player.getSessionStats(actor.id);
-    console.log('Session data', session);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Session data', session, false, false);
 }
 ```
 
@@ -78,6 +78,8 @@ if (actor) {
 const actor = canvas.tokens.controlled[0]?.actor;
 if (actor) {
     const session = BlacksmithStats.player.getSessionStats(actor.id);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Recent combats', session?.combats ?? [], false, false);
+    // Also display as table for easier reading
     console.table(session?.combats ?? []);
 }
 ```
@@ -87,7 +89,7 @@ if (actor) {
 const actor = canvas.tokens.controlled[0]?.actor;
 if (actor) {
     const healing = await BlacksmithStats.player.getStatCategory(actor.id, 'healing');
-    console.log('Lifetime healing', healing);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Lifetime healing', healing, false, false);
 }
 ```
 
@@ -95,7 +97,7 @@ if (actor) {
 // Inspect lifetime MVP performance for the actor
 if (actor) {
     const stats = await BlacksmithStats.player.getStats(actor.id);
-    console.log('Lifetime MVP totals', stats?.lifetime?.mvp);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Lifetime MVP totals', stats?.lifetime?.mvp, false, false);
 }
 ```
 
@@ -231,7 +233,7 @@ console.log('Current combat totals', CombatStatsClass.combatStats?.totals);
 - Guard checks (`game.combats.has(combat.id)`) prevent operations on deleted combats.
 - `_boundedPush` limits hit, miss, and turn arrays to safeguard against unbounded growth.
 - The `combatHistory` world setting stores only the newest twenty combat summaries; modules needing long-term archives should persist their own copies.
-- `CPBPlayerStats.pendingAttacks` uses a Map keyed by random IDs to correlate attack and damage rolls. Entries are intentionally short-lived, and lifetime counters update when `blacksmith.combatSummaryReady` fires.
+- Attack/damage correlation is now handled via chat message resolution (`createChatMessage` hook) using stable keying (attacker actor, item UUID, activity UUID, sorted target UUIDs). Lifetime counters update when `blacksmith.combatSummaryReady` fires.
 
 ---
 
@@ -265,12 +267,13 @@ Hooks.once('ready', async () => {
     // Pull lifetime actor stats (requires GM)
     const actorId = 'ABC123';
     const lifetime = await stats.player.getLifetimeStats(actorId);
-    console.log('Lifetime attack totals:', lifetime?.attacks?.totalHits);
+    BlacksmithUtils.postConsoleAndNotification('BLACKSMITH', 'Player Stats | Lifetime attack totals', lifetime?.attacks?.totalHits, false, false);
 
     // Inspect recent combat summary
     const recentSummary = stats.combat.getCombatSummary();
     console.log('Most recent combat hit rate:', recentSummary?.totals?.hitRate);
 });
+```
 ```
 
 ---
@@ -279,7 +282,7 @@ Hooks.once('ready', async () => {
 
 - `trackCombatStats` enables combat tracking; `trackPlayerStats` enables lifetime tracking. If a setting is disabled, methods return defaults or `null` rather than throwing errors.
 - Only GMs mutate statistics; player clients receive read-only snapshots when available.
-- Hook usage and flag management remain compatible with the Foundry v13 API roadmap. Monitor release notes for additional changes.
+- This module requires Foundry VTT v13 or later. Hook usage and flag management follow the Foundry v13 API.
 
 ---
 
