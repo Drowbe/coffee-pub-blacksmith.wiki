@@ -12,6 +12,7 @@
 * [API Canvas][api-canvas]
 * [API Sockets][api-sockets]
 * [API Stats][api-stats]
+* [API Pins][api-pins]
 * [API OpenAI][api-openai]
 * [API Supplement][api-supplement]
 
@@ -33,6 +34,7 @@
 [api-canvas]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Canvas
 [api-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Sockets
 [api-stats]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Stats
+[api-pins]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Pins
 [api-openai]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-OpenAI
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
 
