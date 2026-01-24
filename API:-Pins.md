@@ -1,6 +1,6 @@
 # Canvas Pins API Documentation
 
-> **Status**: Phases 1–3 complete. Pins render using pure DOM approach (no PIXI), support Font Awesome icons and image URLs, support multiple shapes (circle, square, none), and dispatch hover/click/double-click/right-click/middle-click/drag events. Context menu registration system allows modules to add custom menu items. Phase 4–5 (docs, tests) remain.
+> **Status**: Phases 1–3 complete. Pins render using pure DOM approach (no PIXI), support Font Awesome icons and image URLs, support multiple shapes (circle, square, none), and dispatch hover/click/double-click/right-click/middle-click/drag events. Context menu registration system allows modules to add custom menu items. Pin animation system (`ping()`) with 10 animation types and sound support. Automatic visibility filtering based on ownership permissions. Phase 4–5 (docs, tests) remain.
 
 ## Overview
 
@@ -247,22 +247,44 @@ const updatedPin = await pinsAPI.update(pin.id, { text: 'Hot Forge' });
 - `Error` if permission denied
 
 ### `pins.delete(pinId, options?)`
-Delete a pin from a scene.
+Delete a pin from a scene. If no `sceneId` is provided, automatically searches all scenes to find the pin.
 
 **Returns**: `Promise<void>`
 
 ```javascript
+// Delete from current scene
 await pinsAPI.delete(pin.id);
+
+// Delete from specific scene
+await pinsAPI.delete(pin.id, { sceneId: 'some-scene-id' });
+
+// Delete without knowing which scene (searches all scenes)
+await pinsAPI.delete(pin.id); // Finds and deletes from any scene
 ```
 
 **Options**:
-- `sceneId` (string, optional): target scene; defaults to active scene
+- `sceneId` (string, optional): target scene; if not provided, searches all scenes to find the pin
 - `silent` (boolean, optional): skip event emission
 
 **Throws**: 
-- `Error` if pin not found
-- `Error` if scene not found
+- `Error` if pin not found in any scene
+- `Error` if scene not found (when sceneId provided)
 - `Error` if permission denied
+
+### `pins.findScene(pinId)`
+Find which scene contains a pin with the given ID. Useful for cross-scene operations.
+
+**Returns**: `string | null` - The scene ID containing the pin, or `null` if not found
+
+```javascript
+// Find which scene has this pin
+const sceneId = pinsAPI.findScene(pinId);
+if (sceneId) {
+    console.log(`Pin is on scene: ${sceneId}`);
+    // Can now delete, update, or pan to it
+    await pinsAPI.delete(pinId, { sceneId });
+}
+```
 
 ### `pins.get(pinId, options?)`
 Get a single pin by id.
@@ -341,7 +363,7 @@ pinsAPI.on('click', handler, { signal: controller.signal });
 - `Error` if handler is not a function
 
 ### `pins.panTo(pinId, options?)`
-Pan the canvas to center on a pin's location. Useful for navigating to pins from other UI elements (e.g., clicking a note in a journal to pan to its associated pin).
+Pan the canvas to center on a pin's location. Useful for navigating to pins from other UI elements (e.g., clicking a note in a journal to pan to its associated pin). Optionally ping the pin after panning to draw attention.
 
 **Returns**: `Promise<boolean>` - Returns `true` if pan was successful, `false` if pin not found or canvas not ready
 
@@ -354,13 +376,96 @@ if (pinId) {
         console.log('Panned to pin');
     }
 }
+
+// Pan and ping with default animation (scale-large + ripple combo)
+await pins.panTo(pinId, { ping: true });
+
+// Pan and ping with custom animation (blacksmith sound)
+await pins.panTo(pinId, { 
+    ping: { 
+        animation: 'ripple', 
+        loops: 3,
+        sound: 'interface-notification-01'
+    } 
+});
+
+// Or with custom sound from your module
+await pins.panTo(pinId, { 
+    ping: { 
+        animation: 'ripple', 
+        loops: 3,
+        sound: 'modules/my-module/sounds/ping.mp3'
+    } 
+});
 ```
 
 **Options**:
 - `sceneId` (string, optional): target scene; defaults to active scene
+- `ping` (boolean|object, optional): ping the pin after panning
+  - If `true`: uses default combo animation (scale-large, then ripple)
+  - If object: passes options to `ping()` method (see below)
 
 **Throws**: 
 - No errors thrown; returns `false` if pin not found or canvas not ready
+
+### `pins.ping(pinId, options)`
+Ping (animate) a pin to draw attention to it. Useful for highlighting pins, showing navigation targets, or responding to game events.
+
+**Returns**: `Promise<void>`
+
+```javascript
+// Pulse animation (2 loops)
+await pins.ping(pinId, { animation: 'pulse', loops: 2 });
+
+// Ripple animation with sound (blacksmith sound name)
+await pins.ping(pinId, { 
+    animation: 'ripple', 
+    loops: 1,
+    sound: 'interface-ping-01'
+});
+
+// Or with full path
+await pins.ping(pinId, { 
+    animation: 'ripple', 
+    loops: 1,
+    sound: 'modules/my-module/sounds/alert.mp3'
+});
+
+// Scale animation
+await pins.ping(pinId, { animation: 'scale-large', loops: 3 });
+
+// Broadcast to all users (not yet implemented - logs warning)
+await pins.ping(pinId, { 
+    animation: 'glow', 
+    loops: 1,
+    broadcast: true 
+});
+```
+
+**Options** (all required except as noted):
+- `animation` (string, **required**): Animation type
+  - `'pulse'`: Pulsing border
+  - `'ripple'`: Expanding circle emanating from pin
+  - `'flash'`: Opacity flash
+  - `'glow'`: Glowing border effect
+  - `'bounce'`: Vertical bounce
+  - `'scale-small'`: Subtle grow/shrink (1x → 1.15x → 1x)
+  - `'scale-medium'`: Moderate grow/shrink (1x → 1.35x → 1x)
+  - `'scale-large'`: Dramatic grow/shrink (1x → 1.6x → 1x)
+  - `'rotate'`: 360-degree rotation
+  - `'shake'`: Horizontal jiggle
+- `loops` (number, optional): Number of times to loop animation (default: 1)
+- `broadcast` (boolean, optional): If `true`, show animation to all users (default: `false`, **not yet implemented** - logs warning)
+- `sound` (string, optional): Sound to play once. Can be:
+  - Blacksmith sound name: `'interface-ping-01'` (auto-resolves to `modules/coffee-pub-blacksmith/sounds/interface-ping-01.mp3`)
+  - Full path: `'modules/my-module/sounds/ping.mp3'`
+  - URL: `'https://example.com/sound.mp3'`
+
+**Notes**:
+- Sounds play once regardless of loops
+- Broadcast functionality is not yet implemented (will log warning and play locally only)
+- Animations are defined in `styles/pins.css` with CSS keyframes
+- Ripple creates a temporary DOM element that is removed after animation completes
 
 ### `pins.reload(options?)`
 Reload pins from scene flags and re-render on the canvas. Use when pins exist in data but don’t appear (e.g. after refresh or scene change). Calls via API only; no dynamic imports.
@@ -386,6 +491,12 @@ const result = await pins.reload();
 - Create/update/delete default to GM-only unless the PinManager configuration allows otherwise.
 - `ownership` uses Foundry ownership levels (`CONST.DOCUMENT_OWNERSHIP_LEVELS`); GM always has full access.
 - Ownership should be supplied by the calling module per its needs; Blacksmith enforces and validates it.
+- **Visibility Filtering**: Pins are automatically filtered during rendering based on ownership. Only pins the current user has permission to view (LIMITED level or higher) are displayed on the canvas.
+- Ownership levels:
+  - **NONE (0)**: User cannot see the pin (GM-only)
+  - **LIMITED (1)**: User can see the pin
+  - **OBSERVER (2)**: User can see the pin (standard visibility)
+  - **OWNER (3)**: User can see and edit the pin (if `pinsAllowPlayerWrites` is enabled)
 
 ### Error Handling
 - API calls validate input and throw on invalid data or missing scene.
@@ -453,7 +564,7 @@ Pins can be moved by left-clicking and dragging. Only users with edit permission
 - [x] Rendering (Phase 2.1, 2.2): Pure DOM approach (no PIXI), circle/square/none shapes, Font Awesome icons and image URLs, CSS-based styling, fade-in animations
 - [x] Drag-and-drop (Phase 2.3): dropCanvasData for creation, drag-to-move, visual feedback, AbortController cleanup
 - [x] Event system (Phase 3.1, 3.2): hover/click/double-click/right-click/middle-click, modifiers, DOM event listeners, handler dispatch
-- [x] Context menu (Phase 3.3): Default items (Delete, Properties), context menu item registration system for modules
+- [x] Context menu (Phase 3.3): Default items (Ping Pin, Delete), context menu item registration system for modules
 - [x] API: CRUD, `on()`, `registerContextMenuItem()`, `unregisterContextMenuItem()`, `reload()`, `isAvailable()`, `isReady()`, `whenReady()`; `pinsAllowPlayerWrites` setting
 - [x] Pin storage in scene flags; migration and validation on load
 - [x] Shape support: circle (default), square (rounded corners), none (icon only)
