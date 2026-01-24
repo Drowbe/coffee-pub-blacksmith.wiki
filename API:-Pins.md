@@ -492,11 +492,64 @@ const result = await pins.reload();
 - `ownership` uses Foundry ownership levels (`CONST.DOCUMENT_OWNERSHIP_LEVELS`); GM always has full access.
 - Ownership should be supplied by the calling module per its needs; Blacksmith enforces and validates it.
 - **Visibility Filtering**: Pins are automatically filtered during rendering based on ownership. Only pins the current user has permission to view (LIMITED level or higher) are displayed on the canvas.
-- Ownership levels:
-  - **NONE (0)**: User cannot see the pin (GM-only)
-  - **LIMITED (1)**: User can see the pin
-  - **OBSERVER (2)**: User can see the pin (standard visibility)
-  - **OWNER (3)**: User can see and edit the pin (if `pinsAllowPlayerWrites` is enabled)
+
+#### Ownership Levels
+- **NONE (0)**: User cannot see the pin (GM-only)
+- **LIMITED (1)**: User can see the pin
+- **OBSERVER (2)**: User can see the pin (standard visibility)
+- **OWNER (3)**: User can see and edit the pin (if `pinsAllowPlayerWrites` is enabled)
+
+#### Ownership Examples
+
+**GM-Only Pin** (hidden from all players):
+```javascript
+await pins.create({
+  id: 'secret-pin',
+  x: 1000,
+  y: 1500,
+  moduleId: 'my-module',
+  ownership: { default: 0 }  // NONE - only GMs can see
+});
+```
+
+**Visible to Everyone**:
+```javascript
+await pins.create({
+  id: 'quest-marker',
+  x: 1000,
+  y: 1500,
+  moduleId: 'my-module',
+  ownership: { default: 2 }  // OBSERVER - all users can see
+});
+```
+
+**Visible to Specific User Only**:
+```javascript
+await pins.create({
+  id: 'player-note',
+  x: 1000,
+  y: 1500,
+  moduleId: 'my-module',
+  ownership: { 
+    default: 0,                    // NONE - hidden by default
+    'user-abc-123': 2              // This specific user can see it
+  }
+});
+```
+
+**Visible to All, Editable by One Player**:
+```javascript
+await pins.create({
+  id: 'shared-marker',
+  x: 1000,
+  y: 1500,
+  moduleId: 'my-module',
+  ownership: { 
+    default: 2,                    // OBSERVER - everyone can see
+    'user-abc-123': 3              // This user can edit (if pinsAllowPlayerWrites enabled)
+  }
+});
+```
 
 ### Error Handling
 - API calls validate input and throw on invalid data or missing scene.
