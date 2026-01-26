@@ -245,7 +245,7 @@ const pin = await pinsAPI.create({
   image: '<i class="fa-solid fa-star"></i>',  // optional; Font Awesome HTML, Font Awesome class string, or image URL
   shape: 'circle',  // optional; 'circle' (default), 'square', or 'none' (icon only)
   dropShadow: true,  // optional; adds subtle drop shadow (default: true)
-  textLayout: 'under',  // optional; 'under' (text below icon, default) or 'around' (text centered over icon)
+  textLayout: 'under',  // optional; 'under' (text below pin), 'over' (text centered over pin), or 'around' (text curved around pin edge)
   textDisplay: 'always',  // optional; 'always' (default), 'hover', 'never', or 'gm' (GM only)
   textColor: '#ffffff',  // optional; text color (default: '#ffffff')
   textSize: 12,  // optional; text size in pixels (default: 12)
@@ -807,19 +807,3 @@ Pins can be moved by left-clicking and dragging. Only users with edit permission
 - Updates pin position in real-time
 - Saves final position on drag end
 - Fires `dragStart`, `dragMove`, and `dragEnd` events (requires `dragEvents: true` in handler options)
-
-## Implementation Status
-
-- [x] Core infrastructure (Phase 1.1, 1.2, 1.3)
-- [x] Rendering (Phase 2.1, 2.2): Pure DOM approach (no PIXI), circle/square/none shapes, Font Awesome icons and image URLs, CSS-based styling, fade-in animations
-- [x] Drag-and-drop (Phase 2.3): dropCanvasData for creation, drag-to-move, visual feedback, AbortController cleanup
-- [x] Event system (Phase 3.1, 3.2): hover/click/double-click/right-click/middle-click, modifiers, DOM event listeners, handler dispatch
-- [x] Context menu (Phase 3.3): Default items (Ping Pin, Delete), context menu item registration system for modules
-- [x] API: CRUD, `on()`, `registerContextMenuItem()`, `unregisterContextMenuItem()`, `reload()`, `isAvailable()`, `isReady()`, `whenReady()`; `pinsAllowPlayerWrites` setting
-- [x] Pin storage in scene flags; migration and validation on load
-- [x] Shape support: circle (default), square (rounded corners), none (icon only)
-- [x] Color support: hex, rgb, rgba, hsl, hsla, named colors
-- [x] Image support: Font Awesome HTML, Font Awesome class strings, image URLs, `<img>` tags
-- [x] CSS configuration: Image size ratio, border radius, all styling in `pins.css`
-- [x] Phase 4.1: API usage patterns documented; availability checks (`isAvailable` / `isReady` / `whenReady`) implemented
-- [ ] Full automated tests and remaining Phase 4–5 items (see `plans-pins.md`)
