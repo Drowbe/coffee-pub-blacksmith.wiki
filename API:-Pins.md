@@ -918,7 +918,7 @@ When “Use as Default” is checked and `defaultSettingKey` + `moduleId` are pr
 }
 ```
 
-No extra or omitted keys. When applying this as default for new pins, modules should merge this object with any other defaults and pass the result into `pins.create()` / `pins.update()` (using the same property names as in [PinData](#pin-data-schema)).
+No extra or omitted keys. When creating new pins, call **`pins.getDefaultPinDesign(moduleId)`** to get the current user's saved default (or `null`). Merge that with any other defaults and pass the result into `pins.create()` / `pins.update()` (using the same property names as in [PinData](#pin-data-schema)).
 
 #### 4. Pin type handling
 
@@ -1008,6 +1008,22 @@ await pinsAPI.configure(pinId, {
 - The window is also available from the pin’s right-click context menu (“Configure Pin”).
 
 **Styling**: Use the [stable selectors](#8-styling-hooks-stable-selectors) `div#blacksmith-pin-config`, `.blacksmith-pin-config`, and `div#blacksmith-pin-config .window-content` for theming.
+
+### `pins.getDefaultPinDesign(moduleId)`
+Get the current user's default pin design for a module (saved via Configure Pin "Use as Default"). Stored in client scope so each player can have their own default.
+
+**Returns**: `Object | null` - Default design object (size, shape, style, dropShadow, textLayout, textDisplay, textColor, textSize, textMaxLength, textScaleWithPin, lockProportions) or `null` if none saved.
+
+```javascript
+// When creating a new pin, apply the user's saved default if any
+const defaultDesign = pinsAPI.getDefaultPinDesign('coffee-pub-squire');
+await pinsAPI.create({
+  id: crypto.randomUUID(),
+  moduleId: 'coffee-pub-squire',
+  ...defaultDesign,
+  text: 'New note'
+});
+```
 
 ### `pins.findScene(pinId)`
 Find which scene contains a pin with the given ID. Useful for cross-scene operations.
@@ -1306,10 +1322,11 @@ const result = await pins.reload();
 ## Permissions and Errors
 
 ### Permissions
-- Create/update/delete default to GM-only unless the PinManager configuration allows otherwise.
+- **Creation** is gated by the world setting `pinsAllowPlayerWrites`: only GMs can create pins unless that setting is enabled. **Edit, Configure Pin, and Delete** are based on ownership only: any user with OWNER (or higher) on a pin can edit/configure/delete that pin regardless of `pinsAllowPlayerWrites`. GMs can always do everything.
 - `ownership` uses Foundry ownership levels (`CONST.DOCUMENT_OWNERSHIP_LEVELS`); GM always has full access.
 - Ownership can be explicitly provided in pin data, or resolved automatically using the ownership resolver hook.
 - **Visibility Filtering**: Pins are automatically filtered during rendering based on ownership. Only pins the current user has permission to view (LIMITED level or higher) are displayed on the canvas.
+- **Configure Pin**: The Configure Pin window and context menu item are shown only to users who can edit the pin (GM or ownership level ≥ OWNER). No separate gate from `pinsAllowPlayerWrites` for opening the window.
 
 ### Ownership Resolver Hook
 
@@ -1377,7 +1394,7 @@ Hooks.on('blacksmith.pins.resolveOwnership', (context) => {
 - **NONE (0)**: User cannot see the pin (GM-only)
 - **LIMITED (1)**: User can see the pin
 - **OBSERVER (2)**: User can see the pin (standard visibility)
-- **OWNER (3)**: User can see and edit the pin (if `pinsAllowPlayerWrites` is enabled)
+- **OWNER (3)**: User can see and edit the pin (Configure Pin, update, delete). Edit/configure/delete for pins you own do **not** require `pinsAllowPlayerWrites`; that setting only gates **creation** of new pins by non-GMs.
 
 #### Ownership Examples
 
@@ -1426,7 +1443,7 @@ await pins.create({
   moduleId: 'my-module',
   ownership: { 
     default: 2,                    // OBSERVER - everyone can see
-    'user-abc-123': 3              // This user can edit (if pinsAllowPlayerWrites enabled)
+    'user-abc-123': 3              // This user can edit (OWNER can always configure/update/delete)
   }
 });
 ```
