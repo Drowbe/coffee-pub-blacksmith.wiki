@@ -1,312 +1,487 @@
-# API: OpenAI Integration
+# Blacksmith Toolbar API Documentation
 
 **Audience:** Developers integrating with Blacksmith and leveraging the exposed API.
 
-This document describes the OpenAI integration API provided by Coffee Pub Blacksmith for AI-powered functionality.
+## Overview
 
-## **Accessing the OpenAI API**
+The Blacksmith Toolbar API allows external modules to register custom tools with the Blacksmith toolbar system. This provides a unified interface for adding functionality to both the Blacksmith Utilities toolbar and FoundryVTT's token control toolbar.
+
+## Getting Started
+
+### 1. Access the API
 
 ```javascript
 // Get the Blacksmith module API
 const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
 
-// Access the OpenAI API
-const openai = blacksmith.openai;
+// Check if API is available
+if (blacksmith?.registerToolbarTool) {
+    // API is ready to use
+} else {
+    // Wait for API to load
+    Hooks.once('ready', () => {
+        // API should be available now
+    });
+}
 ```
 
-## **Available Functions**
+### 2. Register a Tool
 
-| Function | Type | Description | Parameters |
-|----------|------|-------------|------------|
-| `getOpenAIReplyAsHtml` | Async Function | Get AI response as HTML formatted | `(query)` |
-| `getOpenAIReplyAsHtmlWithMemory` | Async Function | Get AI response with session memory | `(query, sessionId, projectId?)` |
-| `callGptApiText` | Async Function | Call OpenAI text completion API | `(query, customHistory, projectId?)` |
-| `callGptApiTextWithMemory` | Async Function | Call OpenAI API with session memory | `(query, sessionId, projectId?)` |
-| `callGptApiImage` | Async Function | Call OpenAI image generation API | `(query)` |
-| `getSessionHistory` | Function | Get session conversation history | `(sessionId)` |
-| `clearSessionHistory` | Function | Clear specific session history | `(sessionId)` |
-| `clearAllSessionHistories` | Function | Clear all session histories | `()` |
-| `getMemoryStats` | Function | Get memory usage statistics | `()` |
-| `getStorageSize` | Function | Get storage size information | `()` |
-| `cleanupOldSessions` | Function | Clean up old sessions by age/size | `(maxAgeDays?, maxSessions?)` |
-| `optimizeStorage` | Function | Compress old messages to save space | `(sessionId?)` |
-| `exportSessionHistory` | Function | Export session data for backup | `(sessionId?)` |
-| `loadSessionHistories` | Function | Load memories from storage | `()` |
-| `saveSessionHistories` | Function | Save memories to storage | `()` |
+```javascript
+// Register a custom tool (minimal example - many properties have defaults)
+const success = blacksmith.registerToolbarTool('my-custom-tool', {
+    icon: "fa-solid fa-dice-d20",  // Optional: defaults to "fa-solid fa-square-question"
+    name: "my-custom-tool",         // Optional: defaults to toolId if not provided
+    title: "My Custom Tool",        // Optional: defaults to name or toolId
+    button: true,                   // Optional: defaults to true (v13 requirement)
+    visible: true,                   // Optional: defaults to true
+    zone: "rolls",                  // Optional: defaults to "general"
+    order: 5,                       // Optional: defaults to 999
+    moduleId: "my-module",          // Optional: defaults to "blacksmith-core"
+    gmOnly: false,                  // Optional: defaults to false
+    leaderOnly: false,               // Optional: defaults to false
+    onCoffeePub: true,              // Optional: defaults to true (can be boolean or function)
+    onFoundry: false,                // Optional: defaults to false (can be boolean or function)
+    onClick: () => {
+        // Your tool logic here
+        console.log("My custom tool clicked!");
+    }
+});
 
-## **Function Details**
+if (success) {
+    console.log("Tool registered successfully!");
+} else {
+    console.log("Failed to register tool");
+}
+```
 
-### **getOpenAIReplyAsHtml(query)**
+**Note for FoundryVTT v13**: The `button` property defaults to `true` and is required for toolbar display. The `name` property defaults to `toolId` if not provided, which is especially important for external modules to ensure proper tool identification.
 
-Get an AI response formatted as HTML. This is the main function for AI interactions.
+## API Reference
+
+### Tool Registration
+
+#### `registerToolbarTool(toolId, toolData)`
+
+Registers a new tool with the Blacksmith toolbar system.
 
 **Parameters:**
-- `query` (string) - The question or prompt to send to the AI
+- `toolId` (string): Unique identifier for the tool
+- `toolData` (Object): Tool configuration object
 
-**Returns:**
-- `Promise<Object>` - Response object with formatted content
+**Returns:** `boolean` - Success status
 
-**Example:**
-```javascript
-const response = await openai.getOpenAIReplyAsHtml("Create a fantasy tavern description");
-console.log(response.content); // HTML formatted response
-```
+**Tool Data Properties:**
+- `icon` (string, optional): FontAwesome icon class (e.g., "fa-solid fa-dice-d20"). Defaults to `"fa-solid fa-square-question"` if not provided.
+- `name` (string, optional): Tool name (used for data-tool attribute). **Defaults to `toolId` if not provided** - this is especially important for external modules to ensure proper tool identification in FoundryVTT v13.
+- `title` (string, optional): Tooltip text displayed on hover. Defaults to `toolData.name` or `toolId` if not provided.
+- `onClick` (Function, required): Function to execute when tool is clicked
+- `button` (boolean, optional): Whether to show as button. **Defaults to `true`** - FoundryVTT v13 requires `button: true` for toolbar display. Must be `true` for tools to appear in toolbars.
+- `toggle` (boolean, optional): Automatically set to `false` for all tools. Not user-configurable.
+- `visible` (boolean|Function, optional): Whether tool is visible. Defaults to `true` if not provided. Can be a function that returns a boolean for dynamic visibility.
+- `zone` (string, optional): Zone for organization (default: "general")
+- `order` (number, optional): Order within zone (default: 999)
+- `moduleId` (string, optional): Module identifier (default: "blacksmith-core")
+- `gmOnly` (boolean, optional): Whether tool is GM-only (default: false)
+- `leaderOnly` (boolean, optional): Whether tool is leader-only (default: false)
+- `onCoffeePub` (boolean|Function, optional): Whether to show in Blacksmith toolbar. Can be a boolean or a function that returns a boolean for dynamic visibility. Defaults to `true` for backward compatibility.
+- `onFoundry` (boolean|Function, optional): Whether to show in FoundryVTT native toolbar. Can be a boolean or a function that returns a boolean for dynamic visibility. Defaults to `false`.
 
-### **callGptApiText(query)**
+#### `unregisterToolbarTool(toolId)`
 
-Direct access to OpenAI's text completion API with full response data.
-
-**Parameters:**
-- `query` (string) - The query to send to OpenAI
-
-**Returns:**
-- `Promise<Object>` - Full OpenAI response object including usage and cost data
-
-**Example:**
-```javascript
-const response = await openai.callGptApiText("Explain the rules of D&D");
-console.log(response.usage); // Token usage information
-console.log(response.cost); // Estimated cost
-```
-
-### **callGptApiImage(query)**
-
-Generate images using OpenAI's DALL-E API.
+Removes a tool from the Blacksmith toolbar system.
 
 **Parameters:**
-- `query` (string) - The image description prompt
+- `toolId` (string): Unique identifier for the tool
 
-**Returns:**
-- `Promise<string>` - URL of the generated image
+**Returns:** `boolean` - Success status
 
-**Example:**
+### Tool Querying
+
+#### `getRegisteredTools()`
+
+Gets all registered tools.
+
+**Returns:** `Map` - Map of all registered tools (toolId -> toolData)
+
+#### `getToolsByModule(moduleId)`
+
+Gets all tools registered by a specific module.
+
+**Parameters:**
+- `moduleId` (string): Module identifier
+
+**Returns:** `Array` - Array of tools registered by the module
+
+#### `isToolRegistered(toolId)`
+
+Checks if a tool is registered.
+
+**Parameters:**
+- `toolId` (string): Unique identifier for the tool
+
+**Returns:** `boolean` - Whether the tool is registered
+
+### Settings Management
+
+#### `getToolbarSettings()`
+
+Gets current toolbar settings.
+
+**Returns:** `Object` - Current toolbar settings
 ```javascript
-const imageUrl = await openai.callGptApiImage("A medieval blacksmith's forge");
-// Use imageUrl in your application
+{
+    displayStyle: string    // "none", "dividers", or "labels"
+}
 ```
 
-## **Configuration Requirements**
+#### `setToolbarSettings(settings)`
 
-The OpenAI API requires proper configuration in the module settings:
+Updates toolbar settings.
 
-- **API Key**: Valid OpenAI API key
-- **Model**: Supported model (e.g., gpt-5, gpt-4o, gpt-4o-mini, gpt-3.5-turbo, o1-preview)
-- **Project ID**: Optional OpenAI Project ID for cost tracking and team management
-- **Prompt**: System prompt for AI behavior
-- **Temperature**: Response creativity (0-2)
+**Parameters:**
+- `settings` (Object): Settings object
+  - `displayStyle` (string, optional): "none", "dividers", or "labels"
 
-## **Supported Models (December 2024)**
+## Toolbar Targeting
 
-| Model | Type | Best For | Cost Efficiency |
-|-------|------|----------|-----------------|
-| `gpt-5` | Latest flagship | Maximum capability, complex tasks | Premium performance |
-| `gpt-4o` | Current flagship | Complex tasks, maximum capability | High performance |
-| `gpt-4o-mini` | Cost-effective GPT-4o | Most tasks, budget-conscious | **Recommended default** |
-| `gpt-4-turbo` | Legacy GPT-4 | Backward compatibility | Moderate |
-| `gpt-3.5-turbo` | Budget option | Simple tasks, high volume | Most cost-effective |
-| `o1-preview` | Reasoning model | Complex reasoning, coding | Premium pricing |
-| `o1-mini` | Reasoning model mini | Reasoning tasks, budget | Moderate pricing |
+The Blacksmith toolbar system supports two different toolbar locations:
 
-### **Model Recommendations**
+### Toolbar Types:
+- **`onCoffeePub: true`**: Shows in the Blacksmith Utilities toolbar (custom toolbar)
+- **`onFoundry: true`**: Shows in FoundryVTT's native token control toolbar
 
-- **For most users**: `gpt-4o-mini` - Best balance of capability and cost
-- **For maximum capability**: `gpt-5` - Latest and most advanced model
-- **For high performance**: `gpt-4o` - Current flagship with proven reliability
-- **For budget-conscious**: `gpt-3.5-turbo` - Still very capable for most tasks
-- **For complex reasoning**: `o1-preview` or `o1-mini` - When you need advanced reasoning
-
-## **OpenAI Projects Support**
-
-The API supports OpenAI Projects for better cost tracking and team management:
-
-### **Benefits of OpenAI Projects**
-
-- **Cost Tracking**: Separate billing and usage tracking per project
-- **Team Management**: Share projects with team members
-- **Usage Analytics**: Detailed usage reports and insights
-- **Rate Limits**: Project-specific rate limiting
-- **Security**: Isolated API keys and access controls
-
-### **Using Projects**
+### Usage Examples:
 
 ```javascript
-// Check if projects are enabled
-const isEnabled = openai.isProjectEnabled();
-console.log(`Projects enabled: ${isEnabled}`);
+// Tool only in Blacksmith toolbar (default behavior)
+blacksmith.registerToolbarTool('blacksmith-only', {
+    // ... other properties
+    onCoffeePub: true,
+    onFoundry: false
+});
 
-// Get current project ID
-const projectId = openai.getProjectId();
-console.log(`Current project: ${projectId}`);
+// Tool only in FoundryVTT toolbar
+blacksmith.registerToolbarTool('foundry-only', {
+    // ... other properties
+    onCoffeePub: false,
+    onFoundry: true
+});
 
-// Use with specific project (overrides setting)
-const response = await openai.getOpenAIReplyAsHtmlWithMemory(
-    "Create a character", 
-    "user123", 
-    "proj_abc123"
-);
-
-// Use with default project (from settings)
-const response2 = await openai.getOpenAIReplyAsHtmlWithMemory(
-    "Create a character", 
-    "user123"
-);
+// Tool in both toolbars
+blacksmith.registerToolbarTool('both-toolbars', {
+    // ... other properties
+    onCoffeePub: true,
+    onFoundry: true
+});
 ```
 
-### **Project Configuration**
+### Default Behavior:
+- **`onCoffeePub`**: `true` (backward compatibility) - Can be a boolean or function
+- **`onFoundry`**: `false` (current behavior) - Can be a boolean or function
 
-1. **Create Project**: Go to https://platform.openai.com/projects
-2. **Get Project ID**: Copy the project ID (starts with `proj_`)
-3. **Configure Setting**: Enter the project ID in module settings
-4. **Optional Override**: Pass project ID directly in API calls
-
-## **Error Handling**
-
-The API includes comprehensive error handling:
-
-- **Invalid API Key**: Returns descriptive error message
-- **Rate Limiting**: Automatic retry with exponential backoff
-- **Invalid Parameters**: Validation with helpful error messages
-- **Network Issues**: Timeout handling and retry logic
-
-## **Usage Examples**
-
-### **Basic AI Query**
-```javascript
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-
-// Simple question
-const response = await blacksmith.openai.getOpenAIReplyAsHtml("What is a good adventure hook?");
-console.log(response.content);
-```
-
-### **Advanced Usage with Full Response**
-```javascript
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-
-// Get full response with usage data
-const response = await blacksmith.openai.callGptApiText("Create a dungeon room");
-console.log(`Tokens used: ${response.usage.total_tokens}`);
-console.log(`Cost: $${response.cost}`);
-console.log(`Content: ${response.content}`);
-```
-
-### **Image Generation**
-```javascript
-const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
-
-// Generate an image
-const imageUrl = await blacksmith.openai.callGptApiImage("A dragon's lair with treasure");
-// Use the image URL in your application
-```
-
-## **Memory and Context Features**
-
-### **Session-Based Memory**
-
-The API now supports persistent conversation memory through session IDs:
+### Dynamic Visibility:
+Both `onCoffeePub` and `onFoundry` support function values for dynamic visibility:
 
 ```javascript
-// Create a conversation with memory
-const response1 = await openai.getOpenAIReplyAsHtmlWithMemory("My character is a wizard named Gandalf", "user123");
-const response2 = await openai.getOpenAIReplyAsHtmlWithMemory("What spells should I prepare?", "user123");
-// The AI will remember Gandalf is a wizard from the previous message
+// Tool that only appears in CoffeePub toolbar when a setting is enabled
+blacksmith.registerToolbarTool('conditional-tool', {
+    // ... other properties
+    onCoffeePub: () => {
+        return game.settings.get('my-module', 'enableToolbarTool');
+    },
+    onFoundry: false
+});
 ```
 
-### **Memory Management**
+## Tool Zones
+
+The toolbar system organizes tools into predefined zones:
+
+### Zone Order (appearance order):
+1. **`general`** - Default zone for tools that don't fit other categories
+2. **`rolls`** - Roll-related tools, dice rollers, random generators
+3. **`communication`** - Chat, messaging, and communication tools
+4. **`utilities`** - General utility tools, helpers, calculators
+5. **`leadertools`** - Leadership and management tools
+6. **`gmtools`** - GM-specific tools, admin functions, management tools
+
+### Zone Guidelines:
+- **`general`**: Default zone for tools that don't fit other categories
+- **`rolls`**: Dice rollers, random generators, roll-related tools
+- **`communication`**: Chat tools, messaging, communication features
+- **`utilities`**: General helpers, calculators, utility functions
+- **`leadertools`**: Party leadership tools, vote management
+- **`gmtools`**: GM-only tools, admin functions, management tools
+
+## Visibility System
+
+The toolbar uses a three-tier visibility system:
+
+### User Types:
+- **GM**: Sees all tools (including GM tools and leader tools)
+- **LEADER**: Sees all tools except GM tools, plus leader tools
+- **PLAYER**: Sees all tools except GM tools and leader tools
+
+### Tool Properties:
+- **`gmOnly: true`**: Only visible to Game Masters
+- **`leaderOnly: true`**: Visible to party leaders and GMs
+- **Default**: Visible to all users
+
+## Ordering Guidelines
+
+Tools within each zone are ordered by their `order` property:
+
+- **Lower numbers appear first** within each zone
+- **Recommended ranges**:
+  - `1-10`: Core/primary tools
+  - `11-50`: Secondary tools
+  - `51-100`: Utility tools
+  - `101+`: Optional/advanced tools
+
+## Example Usage
+
+### Minimal Tool Registration (v13)
 
 ```javascript
-// Get conversation history for a session
-const history = openai.getSessionHistory("user123");
-
-// Clear specific session memory
-openai.clearSessionHistory("user123");
-
-// Clear all session memories
-openai.clearAllSessionHistories();
+// Minimal example - many properties have defaults
+// Only onClick is truly required
+blacksmith.registerToolbarTool('my-utility', {
+    icon: "fa-solid fa-calculator",  // Optional: has default
+    onClick: () => {
+        // Your utility logic
+        ui.notifications.info("Utility tool activated!");
+    }
+    // name defaults to 'my-utility' (toolId)
+    // title defaults to name or toolId
+    // button defaults to true (v13 requirement)
+    // visible defaults to true
+    // zone defaults to "general"
+    // order defaults to 999
+    // onCoffeePub defaults to true
+    // onFoundry defaults to false
+});
 ```
 
-### **Memory Benefits**
-
-- **Persistent Context**: AI remembers previous conversations within a session
-- **Character Continuity**: Perfect for ongoing character development
-- **Campaign Memory**: Remember NPCs, locations, and plot points
-- **Session Isolation**: Each user/session has separate memory
-- **Survives Page Refresh**: Memories are saved to browser storage and persist between sessions
-
-### **Persistent Storage**
-
-Memories are automatically saved to browser localStorage and survive:
-- Page refreshes
-- Browser restarts
-- FoundryVTT restarts
+### Basic Tool Registration
 
 ```javascript
-// Check memory statistics
-const stats = openai.getMemoryStats();
-console.log(`Total sessions: ${stats.totalSessions}`);
-console.log(`Total messages: ${stats.totalMessages}`);
-
-// Export memories for backup
-const backup = openai.exportSessionHistory();
-// Save this data somewhere safe!
-
-// Export specific session
-const sessionBackup = openai.exportSessionHistory("user123");
+// Register a simple utility tool (Blacksmith toolbar only)
+blacksmith.registerToolbarTool('my-utility', {
+    icon: "fa-solid fa-calculator",
+    name: "my-utility",              // Optional: defaults to toolId
+    title: "My Utility Tool",        // Optional: defaults to name or toolId
+    button: true,                     // Optional: defaults to true (v13 requirement)
+    visible: true,                    // Optional: defaults to true
+    zone: "utilities",
+    order: 10,
+    moduleId: "my-module",
+    onCoffeePub: true,               // Optional: defaults to true
+    onFoundry: false,                // Optional: defaults to false
+    onClick: () => {
+        // Your utility logic
+        ui.notifications.info("Utility tool activated!");
+    }
+});
 ```
 
-### **Size Management**
-
-As memories grow, you can monitor and manage storage:
+### GM-Only Tool
 
 ```javascript
-// Check storage size
-const size = openai.getStorageSize();
-console.log(`Storage: ${size.sizeInMB}MB (${size.estimatedTokens} tokens)`);
-console.log(`Near limit: ${size.isNearLimit}`);
-
-// Clean up old sessions (older than 30 days, max 50 sessions)
-const cleaned = openai.cleanupOldSessions(30, 50);
-console.log(`Cleaned up ${cleaned} old sessions`);
-
-// Optimize storage by compressing old messages
-const optimized = openai.optimizeStorage();
-console.log(`Optimized ${optimized} sessions`);
+// Register a GM-only admin tool
+blacksmith.registerToolbarTool('my-admin-tool', {
+    icon: "fa-solid fa-cog",
+    name: "my-admin-tool",
+    title: "Admin Tool",
+    button: true,           // REQUIRED for toolbar display
+    visible: true,          // REQUIRED for visibility
+    zone: "gmtools",
+    order: 5,
+    moduleId: "my-module",
+    gmOnly: true,
+    onClick: () => {
+        // Admin functionality
+        console.log("Admin tool used by GM");
+    }
+});
 ```
 
-### **Size Limits & Recommendations**
+### Leader Tool
 
-| Limit | Value | Impact |
-|-------|-------|--------|
-| **localStorage** | ~5-10MB | Browser storage limit |
-| **GPT-4o Context** | ~128k tokens | API context window |
-| **GPT-3.5 Context** | ~16k tokens | API context window |
-| **Recommended Sessions** | 50-100 | Balance of history vs performance |
-| **Recommended Messages** | 20-50 per session | Context length setting |
+```javascript
+// Register a leader-only tool
+blacksmith.registerToolbarTool('my-leader-tool', {
+    icon: "fa-solid fa-crown",
+    name: "my-leader-tool",
+    title: "Leader Tool",
+    button: true,           // REQUIRED for toolbar display
+    visible: true,          // REQUIRED for visibility
+    zone: "leadertools",
+    order: 1,
+    moduleId: "my-module",
+    leaderOnly: true,
+    onClick: () => {
+        // Leader functionality
+        ui.notifications.info("Leader tool activated!");
+    }
+});
+```
 
-### **Automatic Protections**
+### FoundryVTT Toolbar Integration
 
-- ✅ **Context Trimming**: Only recent messages sent to API
-- ✅ **Configurable Limits**: Set your preferred context length
-- ✅ **Session Isolation**: Each session is independent
-- ✅ **Auto-Save**: Efficient storage management
+```javascript
+// Register a tool for FoundryVTT's token toolbar
+blacksmith.registerToolbarTool('my-token-tool', {
+    icon: "fa-solid fa-dice-d20",
+    name: "my-token-tool",
+    title: "Token Tool",
+    button: true,
+    visible: true,
+    zone: "rolls",
+    order: 5,
+    moduleId: "my-module",
+    onCoffeePub: false,     // Don't show in Blacksmith toolbar
+    onFoundry: true,        // Show in FoundryVTT toolbar
+    gmOnly: true,           // Only GMs can use this tool
+    onClick: () => {
+        // Tool logic for token operations
+        ui.notifications.info("Token tool activated!");
+    }
+});
+```
 
-## **Integration Notes**
+### Tool in Both Toolbars
 
-- The API automatically handles message history and context management
-- Session memory is maintained per unique session ID
-- Responses are optimized for FoundryVTT integration
-- JSON responses are automatically cleaned and validated
-- HTML formatting is applied for better display in FoundryVTT
+```javascript
+// Register a tool that appears in both toolbars
+blacksmith.registerToolbarTool('my-universal-tool', {
+    icon: "fa-solid fa-star",
+    name: "my-universal-tool",
+    title: "Universal Tool",
+    button: true,
+    visible: true,
+    zone: "utilities",
+    order: 10,
+    moduleId: "my-module",
+    onCoffeePub: true,      // Show in Blacksmith toolbar
+    onFoundry: true,        // Show in FoundryVTT toolbar
+    onClick: () => {
+        // Tool logic
+        ui.notifications.info("Universal tool activated!");
+    }
+});
+```
 
-## **Troubleshooting**
+### Dynamic Visibility
 
-### **Common Issues**
+```javascript
+// Register a tool with dynamic visibility
+blacksmith.registerToolbarTool('my-conditional-tool', {
+    icon: "fa-solid fa-eye",
+    name: "my-conditional-tool",
+    title: "Conditional Tool",
+    button: true,
+    visible: true,
+    zone: "utilities",
+    order: 20,
+    moduleId: "my-module",
+    onCoffeePub: true,
+    onFoundry: false,
+    visible: () => {
+        // Only show if certain conditions are met
+        return game.user.isGM || game.settings.get('my-module', 'enableFeature');
+    },
+    onClick: () => {
+        // Tool logic
+    }
+});
+```
 
-1. **"Invalid API key"** - Check your OpenAI API key in module settings
-2. **"Invalid prompt"** - Ensure the system prompt is properly configured
-3. **"Rate limit exceeded"** - The API will automatically retry; wait a moment
-4. **"Request timed out"** - Try breaking your query into smaller parts
+### Module Cleanup
 
-### **Debug Information**
+```javascript
+// Unregister all tools when module is disabled
+Hooks.once('disableModule', (moduleId) => {
+    if (moduleId === 'my-module') {
+        const tools = blacksmith.getToolsByModule('my-module');
+        tools.forEach(tool => {
+            blacksmith.unregisterToolbarTool(tool.name);
+        });
+    }
+});
+```
 
-Enable debug logging in the module settings to see detailed request/response information for troubleshooting.
+## Error Handling
+
+The API includes robust error handling:
+
+- **Invalid tool data**: Returns `false` and logs error
+- **Duplicate tool IDs**: Returns `false` (tools must be unique)
+- **Missing required properties**: Returns `false` and logs error
+- **API not available**: Check for API availability before use
+
+## Best Practices
+
+1. **Unique Tool IDs**: Use descriptive, unique tool identifiers
+2. **Proper Zone Selection**: Choose the most appropriate zone for your tool
+3. **Consistent Ordering**: Use consistent order values within your module
+4. **Module Cleanup**: Unregister tools when your module is disabled
+5. **Error Handling**: Always check return values and handle errors gracefully
+6. **API Availability**: Check if the API is available before using it
+
+## Troubleshooting
+
+### Tool Not Appearing
+- Check if tool is registered: `blacksmith.isToolRegistered('tool-id')`
+- Verify visibility settings (gmOnly, leaderOnly, visible function)
+- **For FoundryVTT v13**: Ensure `name` property is set (defaults to `toolId` if not provided)
+- **For FoundryVTT v13**: `button` property defaults to `true` but must be `true` for toolbar display
+- Verify `onCoffeePub` or `onFoundry` functions return `true` if using function values
+- Check console for error messages
+- Ensure API is loaded: `blacksmith?.registerToolbarTool`
+- If players don't see newly registered tools, make sure a controls refresh runs on their client (e.g., after registration or when settings change)
+
+### API Not Available
+- **Use correct API path**: `blacksmith.registerToolbarTool()` not `blacksmith.api.registerToolbarTool()`
+- Wait for `ready` hook, not `blacksmithUpdated` hook
+- Check if module is active: `game.modules.get('coffee-pub-blacksmith')?.active`
+
+### Tool in Wrong Zone
+- Verify `zone` property is set correctly
+- Check zone spelling (must match predefined zones exactly)
+- Default zone is "general" if not specified
+
+### Tool Not Clickable
+- Verify `onClick` function is provided and valid
+- Check for JavaScript errors in onClick function
+- Ensure tool is not disabled by visibility logic
+
+## Support
+
+For issues or questions about the Blacksmith Toolbar API:
+
+1. Check this documentation first
+2. Review console logs for error messages
+3. Test with a simple tool registration
+4. Contact the Blacksmith development team
+
+## Version History
+
+- **v13.0.8**: FoundryVTT v13 compatibility updates
+  - **Property defaults**: Added automatic defaults for `name` (defaults to `toolId`), `title`, `icon`, and `button` (defaults to `true`)
+  - **Dynamic visibility**: `onCoffeePub` and `onFoundry` now support function values for dynamic visibility evaluation
+  - **v13 requirements**: `button: true` is now required for toolbar display (defaults to `true` if not provided)
+  - **External module support**: Improved defaults ensure external modules work correctly even if properties are missing
+  - Updated API documentation to reflect v13 requirements and defaults
+
+- **v12.1.3**: Enhanced toolbar targeting
+  - Added `onCoffeePub` and `onFoundry` parameters for toolbar targeting
+  - Support for FoundryVTT native toolbar integration
+  - Backward compatibility maintained
+  - Updated API documentation
+
+- **v12.1.2**: Initial toolbar API release
+  - Basic tool registration/unregistration
+  - Zone-based organization
+  - Three-tier visibility system
+  - Settings management
