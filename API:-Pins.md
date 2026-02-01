@@ -1,6 +1,10 @@
 # Canvas Pins API Documentation
 
-> **Status**: Phases 1–3 complete. **Unplaced pins are the normal, primary use case**: most pins are created and configured without being on the canvas (notes, quests, etc. have pin data; only some are placed). Unplaced pin support is implemented: create without `sceneId`/x/y → unplaced; `place(pinId, { sceneId, x, y })` to put on a scene; `unplace(pinId)` to remove from canvas but keep data; `list({ unplacedOnly: true })`; hooks `blacksmith.pins.created`, `blacksmith.pins.placed`, `blacksmith.pins.unplaced`. Pins render using pure DOM approach (no PIXI), support Font Awesome icons and image URLs, support multiple shapes (circle, square, none), and dispatch hover/click/double-click/right-click/middle-click/drag events. Context menu registration system allows modules to add custom menu items. Pin animation system (`ping()`) with 11 animation types (including 'ping' combo) and sound support, with broadcast capability. Automatic visibility filtering based on ownership permissions. Text display system with multiple layouts (under, over, around), display modes (always, hover, never, gm), and scaling options. Border and text scaling with zoom. Icon/image type changes (icon ↔ image swaps) are automatically detected and handled during `update()`. Pin type system with default 'default' type for categorization and filtering. GM bulk delete controls (`deleteAll()`, `deleteAllByType()`) available via API and context menu with `moduleId` filtering. GM proxy methods (`createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`) for permission escalation. Ownership resolver hook (`blacksmith.pins.resolveOwnership`) for custom ownership mapping. Reconciliation helper (`reconcile()`) for repairing module-tracked pin links. Helper methods: `exists()`, `panTo()`, `findScene()`, `refreshPin()`, `place()`, `unplace()`. Phase 4–5 (docs, tests) remain.
+**Audience:** Developers integrating with Blacksmith and leveraging the exposed API.
+
+> **Current state:** Unplaced pins are the normal, primary use case. **Remaining work** (tests, Phase 4–5) is tracked in `architecture-pins.md` and `TODO.md`.
+>
+> **Unplaced pins:** most pins are created and configured without being on the canvas (notes, quests, etc. have pin data; only some are placed). Unplaced pin support is implemented: create without `sceneId`/x/y → unplaced; `place(pinId, { sceneId, x, y })` to put on a scene; `unplace(pinId)` to remove from canvas but keep data; `list({ unplacedOnly: true })`; hooks `blacksmith.pins.created`, `blacksmith.pins.placed`, `blacksmith.pins.unplaced`. Pins render using pure DOM approach (no PIXI), support Font Awesome icons and image URLs, support multiple shapes (circle, square, none), and dispatch hover/click/double-click/right-click/middle-click/drag events. Context menu registration system allows modules to add custom menu items. Pin animation system (`ping()`) with 11 animation types (including 'ping' combo) and sound support, with broadcast capability. Automatic visibility filtering based on ownership permissions and per-user visibility filters (`pins.setGlobalVisibility`, `pins.setModuleVisibility`). Text display system with multiple layouts (under, over, above, right, left, arc-above, arc-below), display modes (always, hover, never, gm), and scaling options. Border and text scaling with zoom. Icon/image type changes (icon ↔ image swaps) are automatically detected and handled during `update()`. Pin type system with default 'default' type for categorization and filtering. GM bulk delete controls (`deleteAll()`, `deleteAllByType()`) available via API and context menu with `moduleId` filtering. GM proxy methods (`createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`) for permission escalation. Ownership resolver hook (`blacksmith.pins.resolveOwnership`) for custom ownership mapping. Reconciliation helper (`reconcile()`) for repairing module-tracked pin links. Helper methods: `exists()`, `panTo()`, `findScene()`, `refreshPin()`, `place()`, `unplace()`.
 
 ## Overview
 
@@ -22,7 +26,7 @@ The pins API follows Blacksmith's standard pattern:
 - **`scripts/pins-schema.js`** - Data model, validation, migration (Phase 1.1)
 - **`scripts/manager-pins.js`** - Internal manager with CRUD, permissions, event handler registration, and context menu item registration (Phase 1.2, 1.3)
 - **`scripts/pins-renderer.js`** - Pure DOM pin rendering (circle/square/none + Font Awesome icons or image URLs), DOM events, context menu (Phase 2, 3)
-- **`scripts/api-pins.js`** - Public API wrapper (`PinsAPI`) exposing CRUD, `place()`, `unplace()`, `on()`, `registerContextMenuItem()`, `reload()`, `refreshPin()`, `deleteAll()`, `deleteAllByType()`, `createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`, `reconcile()`, `isAvailable()`, `isReady()`, `whenReady()`
+- **`scripts/api-pins.js`** - Public API wrapper (`PinsAPI`) exposing CRUD, `place()`, `unplace()`, `on()`, `registerContextMenuItem()`, `registerPinType()`, `getPinTypeLabel()`, `reload()`, `refreshPin()`, `deleteAll()`, `deleteAllByType()`, `createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`, `reconcile()`, visibility filters (`setGlobalVisibility`, `setModuleVisibility`), `isAvailable()`, `isReady()`, `whenReady()`
 - **`scripts/blacksmith.js`** - Exposes `module.api.pins = PinsAPI`; hooks for `canvasReady` / `updateScene` pin loading
 - **`styles/pins.css`** - All pin styling (CSS variables for configuration)
 
@@ -74,6 +78,27 @@ Blacksmith does **not** create a default or test pin. To exercise the pins API:
 4. **Create pins** with `moduleId: 'your-module-id'` so you can filter and manage them.
 5. **Register handlers** with `pins.on(...)`. Use `{ moduleId: 'your-module' }` to scope events, and `signal` or the returned disposer for cleanup.
 6. **Cleanup on unload**: Call your disposers or `controller.abort()` in your module's `Hooks.on('unloadModule', ...)` when your module ID unloads.
+7. **Register pin types with friendly names**: If your module uses multiple pin types (e.g. sticky-notes vs pins), call `pins.registerPinType(moduleId, type, friendlyName)` so context menus, tools, and other UI show the name you provide (e.g. "Squire Sticky Notes") instead of inferring a label. See [Registering pin types (friendly names)](#registering-pin-types-friendly-names).
+
+#### Registering pin types (friendly names)
+
+Modules that create pins should pass three things so we don't assume labels anywhere in the pins system:
+
+1. **Module id** – your module id (e.g. `'squire'`).
+2. **Pin type** – internal key (e.g. `'sticky-notes'`, `'pins'`). Stored on each pin as `pin.type`; used for filtering and grouping.
+3. **Friendly name** – display string (e.g. `"Sticky Notes"` or `"Squire Sticky Notes"`). This is what appears in context menus, tools, and any other pins UI.
+
+Register the friendly name when your module initializes:
+
+```javascript
+const pins = game.modules.get('coffee-pub-blacksmith')?.api?.pins;
+if (pins?.isAvailable()) {
+  pins.registerPinType('squire', 'sticky-notes', 'Squire Sticky Notes');
+  pins.registerPinType('squire', 'pins', 'Squire Pins');
+}
+```
+
+Anywhere the pins system needs to show a label for a (moduleId, type) pair, it uses `pins.getPinTypeLabel(moduleId, type)`. If you didn't register a friendly name, the system does not assume one—callers may fall back to the raw type or an empty string.
 
 #### Example: create unplaced pin, then optionally place (recommended pattern)
 
@@ -157,18 +182,19 @@ interface PinData {
   id: string; // UUID
   x?: number;   // Omit for unplaced pins
   y?: number;   // Omit for unplaced pins
-  sceneId?: string;  // Omit for unplaced pins; set when placed
+  sceneId?: string;  // Not persisted on stored pins; use findScene() to resolve placement (used only in placement patches)
   size?: { w: number; h: number };
   style?: { fill?: string; stroke?: string; strokeWidth?: number; alpha?: number; iconColor?: string }; // Supports hex, rgb, rgba, hsl, hsla, named colors. iconColor applies to Font Awesome icons (default '#ffffff').
   text?: string; // Text label content
   image?: string;  // Font Awesome HTML (e.g. '<i class="fa-solid fa-star"></i>'), Font Awesome class string (e.g. 'fa-solid fa-star'), or image URL (e.g. 'icons/svg/star.svg' or '<img src="path/to/image.webp">')
   shape?: 'circle' | 'square' | 'none'; // Pin shape: 'circle' (default), 'square' (rounded corners), or 'none' (icon only, no background)
   dropShadow?: boolean; // Whether to show drop shadow (default: true) - controlled via CSS variable --blacksmith-pin-drop-shadow
-  textLayout?: 'under' | 'over' | 'around'; // Text layout: 'under' (text below pin), 'over' (text centered over pin), or 'around' (text curved around pin edge)
+  textLayout?: 'under' | 'over' | 'above' | 'right' | 'left' | 'arc-above' | 'arc-below'; // Text layout: 'under' (below), 'over' (centered over), 'above' (above pin), 'right' (right of pin, left-aligned), 'left' (left of pin, right-aligned), 'arc-above' (curved above pin), 'arc-below' (curved below pin). Legacy 'around' is accepted and treated as 'arc-below'.
   textDisplay?: 'always' | 'hover' | 'never' | 'gm'; // Text display mode: 'always' (default), 'hover' (show on hover), 'never', or 'gm' (GM only)
   textColor?: string; // Text color (default: '#ffffff') - supports hex, rgb, rgba, hsl, hsla, named colors
   textSize?: number; // Text size in pixels (default: 12)
   textMaxLength?: number; // Maximum text length before ellipsis (default: 0 = no limit)
+  textMaxWidth?: number; // Max characters per line before wrap (default: 0 = single line); break at word boundary. For arc layouts, used as a character-based or pixel-based line budget that scales with arc radius (outer arcs fit more text).
   textScaleWithPin?: boolean; // Whether text scales with pin size based on zoom (default: true). If false, text stays fixed size.
   type?: string; // Pin type/category (e.g., 'note', 'quest', 'location', 'npc'). Defaults to 'default' if not specified. Used for filtering and organization.
   config?: Record<string, unknown>;
@@ -280,11 +306,12 @@ const pin = await pinsAPI.create({
   image: '<i class="fa-solid fa-star"></i>',  // optional; Font Awesome HTML, Font Awesome class string, or image URL
   shape: 'circle',  // optional; 'circle' (default), 'square', or 'none' (icon only)
   dropShadow: true,  // optional; adds subtle drop shadow (default: true)
-  textLayout: 'under',  // optional; 'under' (text below pin), 'over' (text centered over pin), or 'around' (text curved around pin edge)
+  textLayout: 'under',  // optional; 'under' | 'over' | 'above' | 'right' | 'left' | 'arc-above' | 'arc-below'
   textDisplay: 'always',  // optional; 'always' (default), 'hover', 'never', or 'gm' (GM only)
   textColor: '#ffffff',  // optional; text color (default: '#ffffff')
   textSize: 12,  // optional; text size in pixels (default: 12)
   textMaxLength: 0,  // optional; max length before ellipsis (default: 0 = no limit)
+  textMaxWidth: 0,  // optional; max chars per line before wrap, break at word (default: 0 = single line)
   size: { w: 48, h: 48 },  // optional; defaults to { w: 32, h: 32 }
   style: {  // optional; defaults shown (supports hex, rgb, rgba, hsl, hsla, named colors)
     fill: '#000000',  // or 'rgba(0, 0, 0, 0.5)' for transparency
@@ -372,6 +399,7 @@ const textPin = await pinsAPI.create({
   textColor: '#ffff00',  // Yellow text
   textSize: 14,  // Larger text
   textMaxLength: 15,  // Truncate after 15 characters
+  textMaxWidth: 20,  // Wrap at 20 characters per line (break at word)
   textScaleWithPin: true,  // Text scales with zoom
   image: '<i class="fa-solid fa-location-dot"></i>'
 });
@@ -391,18 +419,19 @@ const overTextPin = await pinsAPI.create({
   image: '<i class="fa-solid fa-map"></i>'
 });
 
-// Pin with text curved around edge
-const aroundTextPin = await pinsAPI.create({
-  id: 'around-text-pin',
+// Pin with text curved in an arc below the pin (multi-line arcs supported; textMaxWidth controls wrapping)
+const arcBelowPin = await pinsAPI.create({
+  id: 'arc-below-pin',
   x: 1500,
   y: 1000,
   moduleId: 'my-module',
-  text: 'WRAP YOUR TEXT AROUND A CIRCLE',
-  textLayout: 'around',  // Text curved around pin edge
+  text: 'WRAP YOUR TEXT IN AN ARC',
+  textLayout: 'arc-below',  // Text curved below pin edge (use 'arc-above' for above)
   textDisplay: 'always',
   textColor: '#ffffff',
   textSize: 12,
-  textScaleWithPin: true,  // Text scales with zoom
+  textMaxWidth: 20,  // optional; wrap into multiple arcs (line budget scales with radius)
+  textScaleWithPin: true,  // Arc text always scales with pin
   image: '<i class="fa-solid fa-location-dot"></i>'
 });
 
@@ -530,6 +559,8 @@ await pinsAPI.update(pin.id, { style: { iconColor: '#ffd700' } });
 - `Error` if scene not found (when sceneId provided and scene doesn't exist)
 
 **Note**: Returns `null` (instead of throwing) if pin not found anywhere (unplaced or on any scene), allowing calling modules to handle missing pins gracefully.
+
+**Non-GM callers**: Placed pins are stored in scene flags; unplaced pins are stored in the world setting `pinsUnplaced`. Only GMs can write scene documents or world settings. When a non-GM with edit permission calls `update()`, Blacksmith routes the write through `requestGM` (action `'update'` for placed pins, `'updateUnplaced'` for unplaced pins) so the GM client performs the write. No world or scene setting write is attempted on the player client. A GM must be online for the update to succeed.
 
 **Icon/Image Type Changes**: When updating the `image` property to change from an icon to an image (or vice versa), the renderer automatically detects the type change and rebuilds the icon element. No manual refresh or reload is needed.
 
@@ -784,12 +815,13 @@ await pinsAPI.requestGM('delete', {
 ```
 
 **Parameters**:
-- `action` (string, required): Action type - `'create'`, `'update'`, or `'delete'`
+- `action` (string, required): Action type - `'create'`, `'update'`, `'updateUnplaced'`, `'place'`, `'unplace'`, or `'delete'`
 - `params` (object, required): Action parameters
-  - `sceneId` (string, required): Target scene
-  - `pinId` (string, optional): Pin ID (required for 'update' and 'delete')
+  - `sceneId` (string, optional): Target scene (required for 'create', 'update', 'delete')
+  - `pinId` (string, optional): Pin ID (required for 'update', 'updateUnplaced', 'place', 'unplace', and 'delete')
   - `payload` (object, optional): Pin data (required for 'create')
-  - `patch` (object, optional): Update patch (required for 'update')
+  - `patch` (object, optional): Update patch (required for 'update' and 'updateUnplaced')
+  - `placement` (object, optional): Placement payload (required for 'place')
   - `options` (object, optional): Additional options
 
 **Throws**: 
@@ -802,7 +834,7 @@ await pinsAPI.requestGM('delete', {
 - If caller is already GM, executes directly (no socket call)
 - If caller is not GM, forwards request to GM via socket
 - Requires at least one active GM to be online
-- Uses SocketLib's `executeAsGM()` if available, otherwise falls back to broadcast pattern
+- Requires SocketLib `executeAsGM()` support; otherwise `requestGM()` throws
 
 **Use Case**: Allows players to request pin actions that require GM permissions, enabling modules to implement player-initiated pin operations that are executed by GMs.
 
@@ -886,11 +918,12 @@ The callback receives a **stable** object. This is the current contract (matches
   pinStyle:   { fill?: string; stroke?: string; strokeWidth?: number; alpha?: number; iconColor?: string };
   pinDropShadow: boolean;
   pinTextConfig: {
-    textLayout:   'under' | 'over' | 'around';
+    textLayout:   'under' | 'over' | 'above' | 'right' | 'left' | 'arc-above' | 'arc-below';
     textDisplay:  'always' | 'hover' | 'never' | 'gm';
     textColor:    string;
     textSize:     number;
     textMaxLength: number;
+    textMaxWidth: number;   // max chars per line; 0 = single line; break at word
     textScaleWithPin: boolean;
   };
 }
@@ -923,11 +956,12 @@ When “Use as Default” is checked and `defaultSettingKey` + `moduleId` are pr
   shape:          'circle' | 'square' | 'none';
   style:          { fill?: string; stroke?: string; strokeWidth?: number; alpha?: number; iconColor?: string };
   dropShadow:     boolean;
-  textLayout:     'under' | 'over' | 'around';
+  textLayout:     'under' | 'over' | 'above' | 'right' | 'left' | 'arc-above' | 'arc-below';
   textDisplay:    'always' | 'hover' | 'never' | 'gm';
   textColor:      string;
   textSize:       number;
   textMaxLength:  number;
+  textMaxWidth:   number;
   textScaleWithPin: boolean;
 }
 ```
@@ -1017,7 +1051,7 @@ await pinsAPI.configure(pinId, {
 **Behavior**:
 - Opens an Application V2 window with a form for editing pin properties.
 - Only users who can **edit** the pin (ownership-based) can open the window.
-- The window includes: **Appearance** (shape, size, fill, stroke, stroke width, icon color, opacity, drop shadow); **Icon/Image** (Font Awesome library + image URL with built-in FilePicker “Browse”); **Text** (layout, display mode, color, size, max length, scale-with-pin). Pin **type** is not currently editable in the window; **ownership** is not changed by the save.
+- The window includes: **Appearance** (shape, size, fill, stroke, stroke width, icon color, opacity, drop shadow); **Icon/Image** (Font Awesome library + image URL with built-in FilePicker “Browse”); **Text** (layout, display mode, color, size, max characters, chars per line, scale-with-pin). Pin **type** is not currently editable in the window; **ownership** is not changed by the save.
 - On submit, the pin is updated via `pins.update()` (ownership is preserved). If “Use as Default” is checked, the [default storage schema](#3-default-storage-schema-useasdefault) is written to `game.settings.set(moduleId, defaultSettingKey, …)`. If `onSelect` was passed, it is called with the [exact payload](#1-onselect-payload-exact-shape).
 - The window is also available from the pin’s right-click context menu (“Configure Pin”).
 
@@ -1026,7 +1060,7 @@ await pinsAPI.configure(pinId, {
 ### `pins.getDefaultPinDesign(moduleId)`
 Get the current user's default pin design for a module (saved via Configure Pin "Use as Default"). Stored in client scope so each player can have their own default.
 
-**Returns**: `Object | null` - Default design object (size, shape, style including fill/stroke/iconColor/alpha, dropShadow, textLayout, textDisplay, textColor, textSize, textMaxLength, textScaleWithPin, lockProportions) or `null` if none saved.
+**Returns**: `Object | null` - Default design object (size, shape, style including fill/stroke/iconColor/alpha, dropShadow, textLayout, textDisplay, textColor, textSize, textMaxLength, textMaxWidth, textScaleWithPin, lockProportions) or `null` if none saved.
 
 ```javascript
 // When creating a new pin, apply the user's saved default if any
@@ -1175,6 +1209,7 @@ unregister();
   - `icon` (string, optional): Font Awesome icon HTML or class string (default: `'<i class="fa-solid fa-circle"></i>'`)
   - `onClick` (Function, required): Callback invoked when the item is clicked. Receives `(pinData)`.
   - `moduleId` (string, optional): If set, item is only shown for pins whose `moduleId` matches
+  - `gmOnly` (boolean, optional): If `true`, item is only shown to GMs
   - `order` (number, optional): Sort order in menu; lower values appear higher (default: `999`)
   - `visible` (boolean | Function, optional): If `true`, item is shown (default). If `false`, hidden. If a function `(pinData, userId) => boolean`, run for each pin to decide visibility.
 
@@ -1183,6 +1218,22 @@ unregister();
 - `Error` if `itemData` is missing or not an object
 - `Error` if `itemData.name` is missing or not a string
 - `Error` if `itemData.onClick` is not a function
+
+### `pins.registerPinType(moduleId, type, friendlyName)`
+Register a friendly name for a pin type so context menus, tools, and other pins UI show the name you provide instead of inferring a label. Call from your module at init/ready.
+
+- `moduleId` (string, required): Your module id.
+- `type` (string, required): Pin type key (e.g. `'sticky-notes'`, `'pins'`). Must match the `type` you set on pins.
+- `friendlyName` (string, required): Display name (e.g. `"Sticky Notes"`, `"Squire Sticky Notes"`).
+
+Registrations are in-memory and cleared when your module unloads.
+
+### `pins.getPinTypeLabel(moduleId, type)`
+Get the registered friendly name for a (moduleId, type) pair. Returns empty string if none was registered.
+
+- `moduleId` (string, required)
+- `type` (string, optional): Pin type; defaults to `'default'` if omitted.
+- **Returns**: `string`
 
 ### `pins.unregisterContextMenuItem(itemId)`
 Unregister a context menu item previously added with `registerContextMenuItem()`.
@@ -1195,6 +1246,44 @@ pins.unregisterContextMenuItem('my-module-bring-here');
 
 **Parameters**:
 - `itemId` (string, required): The same id passed to `registerContextMenuItem()`
+
+### Visibility Filters (per-user)
+
+These are **client-side visibility filters**. They do **not** change pin ownership and do **not** mutate pin data. Use these when a user wants to hide all pins from a module (or all pins entirely) without recalculating ownership or reloading pins.
+
+#### `pins.setGlobalVisibility(visible)`
+Hide or show all pins for the current user.
+
+```javascript
+await pins.setGlobalVisibility(false); // Hide all pins
+await pins.setGlobalVisibility(true);  // Show all pins
+```
+
+#### `pins.getGlobalVisibility()`
+Returns `true` if pins are visible for the current user, `false` if hidden.
+
+```javascript
+const visible = pins.getGlobalVisibility();
+```
+
+#### `pins.setModuleVisibility(moduleId, visible)`
+Hide or show pins for a specific module for the current user.
+
+```javascript
+await pins.setModuleVisibility('coffee-pub-squire', false); // Hide Squire pins
+await pins.setModuleVisibility('coffee-pub-squire', true);  // Show Squire pins
+```
+
+#### `pins.getModuleVisibility(moduleId)`
+Returns `true` if the module's pins are visible for the current user.
+
+```javascript
+const visible = pins.getModuleVisibility('coffee-pub-squire');
+```
+
+### GM-Only Hidden Indicator
+
+When a pin is **hidden from players** (ownership default is `NONE` and no user overrides grant visibility), GMs see a small crown badge on the pin. Players never see the pin at all. This is purely visual and does not affect ownership.
 
 ### `pins.panTo(pinId, options?)`
 Pan the canvas to center on a pin's location. Useful for navigating to pins from other UI elements (e.g., clicking a note in a journal to pan to its associated pin). Optionally ping the pin after panning to draw attention.
@@ -1344,7 +1433,7 @@ const result = await pins.reload();
 
 ### Ownership Resolver Hook
 
-The pins API supports an ownership resolver hook that allows modules to customize how pin ownership is determined when creating or updating pins. This is useful when ownership should be derived from module-specific data (e.g., note visibility, quest state, etc.).
+The pins API supports an ownership resolver hook that allows modules to **centralize ownership logic** in one place. Use this when ownership should be derived from module-specific data (e.g., note visibility, quest state, or player-facing toggles). This is the **recommended** way to keep ownership consistent across create/update calls.
 
 **Hook Name**: `blacksmith.pins.resolveOwnership`
 
@@ -1616,8 +1705,10 @@ Pins have a right-click context menu with the following options:
 
 **Available to All Users:**
 - **Ping Pin**: Animates the pin to draw attention (combo animation: scale-large + ripple with sound)
+- **Bring Players Here**: Pans all connected users who can see the pin to its location (optionally with ping)
 
 **Available to Users with Edit Permissions:**
+- **Configure Pin**: Opens the Configure Pin window for visual and layout settings
 - **Delete Pin**: Deletes the individual pin
 
 **GM-Only Options** (appear below a separator):
@@ -1646,14 +1737,17 @@ Pin appearance can be customized globally via CSS variables in `styles/pins.css`
 
 ```css
 :root {
-  /* Icon size relative to pin size (default: 0.90 = 90% of pin diameter) */
-  --blacksmith-pin-icon-size-ratio: 0.90;
+  /* Icon size relative to pin size (default: 0.60 = 60% of pin diameter) */
+  --blacksmith-pin-icon-size-ratio: 0.60;
+  
+  /* "Around" text size relative to pin size (default: 0.24 = 24% of pin diameter) */
+  --blacksmith-pin-around-text-size-ratio: 0.24;
   
   /* Border radius for square pins (default: 15%) */
   --blacksmith-pin-square-border-radius: 15%;
   
-  /* Drop shadow for pins (default: subtle shadow for depth) */
-  --blacksmith-pin-drop-shadow: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  /* Drop shadow for pins (default: 0 0px 5px rgba(0, 0, 0, 0.9)) */
+  --blacksmith-pin-drop-shadow: drop-shadow(0 0px 5px rgba(0, 0, 0, 0.9));
 }
 ```
 
@@ -1719,29 +1813,8 @@ When dropped on the canvas, the pin will be created at the drop location. The `x
 ### Dragging Existing Pins
 
 Pins can be moved by left-clicking and dragging. Only users with edit permissions can drag pins. The drag operation:
-- Starts after moving 5 pixels (distinguishes drag from click)
+- Starts after moving 10 pixels (distinguishes drag from click)
 - Shows visual feedback (alpha 0.7, elevated z-index)
 - Updates pin position in real-time
 - Saves final position on drag end
 - Fires `dragStart`, `dragMove`, and `dragEnd` events (requires `dragEvents: true` in handler options)
-
-## Implementation Status
-
-- [x] Core infrastructure (Phase 1.1, 1.2, 1.3)
-- [x] Rendering (Phase 2.1, 2.2): Pure DOM approach (no PIXI), circle/square/none shapes, Font Awesome icons and image URLs, CSS-based styling, fade-in animations
-- [x] Drag-and-drop (Phase 2.3): dropCanvasData for creation, drag-to-move, visual feedback, AbortController cleanup
-- [x] Event system (Phase 3.1, 3.2): hover/click/double-click/right-click/middle-click, modifiers, DOM event listeners, handler dispatch
-- [x] Context menu (Phase 3.3): Default items (Ping Pin, Delete), context menu item registration system for modules
-- [x] API: CRUD, `on()`, `registerContextMenuItem()`, `unregisterContextMenuItem()`, `reload()`, `refreshPin()`, `deleteAll()`, `deleteAllByType()`, `createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`, `reconcile()`, `isAvailable()`, `isReady()`, `whenReady()`; `pinsAllowPlayerWrites` setting
-- [x] Pin type system: Optional `type` field (defaults to 'default') for categorization and filtering; type-based filtering in `list()` method
-- [x] GM bulk delete controls: Context menu items for "Delete All Pins" and "Delete All Pins of Type X" (GM only, with confirmation dialogs); supports `moduleId` filtering
-- [x] GM proxy methods: `createAsGM()`, `updateAsGM()`, `deleteAsGM()` for direct GM execution; `requestGM()` for non-GM users to request GM actions via socket
-- [x] Ownership resolver hook: `blacksmith.pins.resolveOwnership` hook for custom ownership mapping based on module-specific context
-- [x] Reconciliation helper: `reconcile()` method for repairing broken links between module-tracked items and pins on canvas
-- [x] Pin storage in scene flags; migration and validation on load
-- [x] Shape support: circle (default), square (rounded corners), none (icon only)
-- [x] Color support: fill, stroke, icon color (Font Awesome), hex, rgb, rgba, hsl, hsla, named colors
-- [x] Image support: Font Awesome HTML, Font Awesome class strings, image URLs, `<img>` tags
-- [x] CSS configuration: Image size ratio, border radius, all styling in `pins.css`
-- [x] Phase 4.1: API usage patterns documented; availability checks (`isAvailable` / `isReady` / `whenReady`) implemented
-- [ ] Full automated tests and remaining Phase 4–5 items (see `plans-pins.md`)
