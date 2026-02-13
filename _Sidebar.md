@@ -10,6 +10,7 @@
 * [API Toolbar][api-toolbar]
 * [API Menubar][api-menubar]
 * [API Canvas][api-canvas]
+* [API Hook Manager][api-hookmanager]
 * [API Sockets][api-sockets]
 * [API Stats][api-stats]
 * [API Pins][api-pins]
@@ -34,6 +35,7 @@
 [api-toolbar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Toolbar
 [api-menubar]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Menubar
 [api-canvas]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Canvas
+[api-hookmanager]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Hook-Manager
 [api-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Sockets
 [api-stats]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Stats
 [api-pins]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Pins
