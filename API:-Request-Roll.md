@@ -55,17 +55,19 @@ Opens the Request a Roll (Skill Check) dialog. Optionally pass an options object
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `options` | `Object` | Optional. All properties are optional. |
-| `options.silent` | `boolean` | If `true`, the dialog is not opened; the roll request is created immediately and posted to chat. Requires `initialValue` or `initialSkill`. Actors come from `initialFilter` ('party' \| 'selected') or from `options.actors`. Returns a Promise resolving to `{ message, messageId }` (module API returns that Promise; drop-in API resolves with it). |
+| `options.silent` | `boolean` | If `true`, the dialog is not opened; the roll request is created immediately and posted to chat. Requires `initialValue` or `initialSkill`. Actors come from `initialFilter` ('party' \| 'selected') or from `options.actors`. Returns a Promise resolving to `{ message, messageId }` (module API returns that Promise; drop-in API resolves with it). **If no actors are found** (e.g. no tokens on the scene or none matching the filter), the API falls back to opening the dialog instead of throwing, and the Promise resolves with `{ message: null, messageId: null, fallbackDialog }` so callers can detect the fallback. |
 | `options.title` | `string` | Override the dialog window title (e.g. `"Spot the trap"`). |
 | `options.initialType` | `string` | Pre-select the roll type: `'skill'`, `'ability'`, or `'save'`. |
 | `options.initialValue` | `string` | Id or friendly name for that type. You can pass the system’s CONFIG id (e.g. `'prc'` for Perception in D&D 5e) or a friendly/localized name (e.g. `'perception'`); the dialog resolves it automatically. Skills: `'perception'`, `'stealth'`, `'insight'`, etc.; abilities: `'str'`, `'dex'`, `'con'`, `'int'`, `'wis'`, `'cha'`; saves: same as abilities plus `'death'`. |
 | `options.initialSkill` | `string` | **Legacy.** Same as `initialType: 'skill'` with `initialValue` set to this (e.g. `'perception'`). |
 | `options.dc` | `number` or `string` | Default DC value shown in the dialog’s DC field. |
 | `options.initialFilter` | `string` | Which actor list is active: `'selected'` (only selected tokens) or `'party'` (party filter). When `'party'`, all visible party actors are also pre-selected as challengers. |
-| `options.groupRoll` | `boolean` | If `true`, the "Group roll" checkbox is checked initially (multiple challengers roll as a group); if `false` or omitted, it is unchecked. |
+| `options.groupRoll` | `boolean` | If `true`, the "Group roll" checkbox is checked (multiple challengers roll as a group); if `false`, it is unchecked. **When omitted:** in **dialog** mode the checkbox is unchecked; in **silent** mode, if multiple actors are supplied (via `actors` or `initialFilter`), group roll defaults to `true` unless you pass `groupRoll: false`. |
+| `options.situationalBonus` | `number` | Optional. When the roll request is created, this value is stored and pre-filled in the **Roll Configuration** window’s "Situational Bonus" field when the player opens it (e.g. `+2` for a harvest bonus). |
+| `options.customModifier` | `string` | Optional. Pre-filled in the **Roll Configuration** window’s "Custom Modifier" field (e.g. `"+2"`, `"-1"`, or multiple values like `"+2 +4"`). |
 | `options.callback` | `Function` | Callback used by the dialog (if applicable). |
 | `options.onRollComplete` | `Function` | Callback invoked each time a roll result is delivered to the chat card (e.g. when a player rolls). Receives one argument: `(payload)` where `payload` is `{ message, messageData, tokenId, result, allComplete }`. `message` is the ChatMessage; `messageData` is the updated flags content (actors, results, etc.); `tokenId` and `result` are for the roll that just completed; `allComplete` is `true` when every requested actor has rolled. Called once per roll; unregistered when `allComplete` is true. |
-| `options.actors` | `Array` | Optional actor list (if the dialog supports it). |
+| `options.actors` | `Array` | Optional actor list. When **silent** mode is used, this is the preferred way to supply actors. Accepted shapes: **(1)** Foundry **Actor documents** (or objects with `id` = actor id and optional `name`): the API resolves each to token(s) on the current canvas with that actor and uses those token ids for the roll request; **(2)** Token-centric objects `{ id: tokenId, actorId, name, group? }` (e.g. from `canvas.tokens.controlled` mapped to token id + actor id). When not silent, the dialog can use this to pre-fill if it supports it. |
 
 **Returns**
 
@@ -103,6 +105,16 @@ game.modules.get('coffee-pub-blacksmith').api.openRequestRollDialog({
     dc: 15,
     initialFilter: 'party',
     groupRoll: true
+});
+
+// Roll for harvest with +2 situational bonus (pre-filled in Roll Configuration window)
+game.modules.get('coffee-pub-blacksmith').api.openRequestRollDialog({
+    title: 'Forage for Components',
+    initialType: 'skill',
+    initialValue: 'survival',
+    dc: 12,
+    situationalBonus: 2,
+    customModifier: '+2'  // optional; e.g. tool or circumstance
 });
 
 // Via BlacksmithAPI (async)
