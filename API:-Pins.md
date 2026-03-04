@@ -232,7 +232,7 @@ Pins can be configured to play an **animation** and optional **sound** when the 
 - **Interaction animations** (hover, click, double-click): Same set as `pins.ping()` — `ping`, `pulse`, `ripple`, `flash`, `glow`, `bounce`, `scale-small`, `scale-medium`, `scale-large`, `rotate`, `shake`. On hover enter the animation runs once (ease-out when pointer leaves). On click or double-click the animation runs once after the handler.
 - **Delete animation**: Only `fade`, `dissolve`, or `scale-small`. When the pin is deleted (via context menu or API), if the pin is on the current scene and has a delete animation set, that animation runs (with optional sound), then the pin is removed from the canvas and data.
 - **Sound**: Optional. Use a Blacksmith sound name (e.g. `interface-ping-01`) or a full path. Default is none. Applied per event (each of hover, click, double-click, delete can have its own sound or none).
-- **Configuration**: The Configure Pin window includes an **Event Animations** section where users choose animation and sound for each of Hover, Click, Double-click, and Delete. Updates are applied via `pins.update(pinId, { eventAnimations: { ... } })`.
+- **Configuration**: The Configure Pin window includes an **Event Animations** section where users choose animation and sound for each of Hover, Click, Double-click, and Delete. Updates are applied via `pins.update(pinId, { eventAnimations: { ... } })`. Sound options are dropdowns populated from `pins.getSoundOptions()` (Blacksmith’s sound list).
 
 ## API Reference
 
@@ -267,6 +267,16 @@ if (canvas?.scene) {
   await pins.place(pin.id, { sceneId: canvas.scene.id, x: 1000, y: 800 });
   await pins.reload();
 }
+```
+
+### `pins.getSoundOptions()`
+Returns the list of sounds for use in dropdowns (e.g. pin event animation sounds). Uses Blacksmith's sound asset list: "None" plus all sounds sorted by name.
+
+**Returns**: `{ value: string, label: string }[]` — Array of options; `value: ''` is None, otherwise full path (e.g. `modules/coffee-pub-blacksmith/sounds/interface-ping-01.mp3`). Use in Configure Pin or custom UI when you need a sound selector.
+
+```javascript
+const options = game.modules.get('coffee-pub-blacksmith')?.api?.pins?.getSoundOptions() ?? [];
+// options === [{ value: '', label: 'None' }, { value: 'modules/.../arrow.mp3', label: 'General: Arrow' }, ...]
 ```
 
 ### `pins.exists(pinId, options?)`
