@@ -330,6 +330,56 @@ Gets all tools organized by their zones, groups, and modules.
 
 **Note:** Only visible tools are included in the returned structure. Tools filtered by `gmOnly`, `leaderOnly`, or `visible` are excluded.
 
+## Menubar Control API
+
+### `renderMenubar(immediate)`
+
+Request a re-render of the menubar. Use this when your module's settings or state change and the menubar should reflect those changes (e.g. tool visibility, secondary bar state).
+
+**Parameters:**
+- `immediate` (boolean, optional): If `true`, re-render immediately. If `false` (default), debounces the render by ~50ms to batch rapid changes.
+
+**Returns:** `Promise<void>`
+
+**Example:**
+```javascript
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+if (blacksmith?.renderMenubar) {
+    blacksmith.renderMenubar(); // Debounced
+    // or
+    blacksmith.renderMenubar(true); // Immediate
+}
+```
+
+### `registerMenubarVisibilityOverride(moduleId, callback)`
+
+Register a callback that can hide the menubar for specific users. Used by modules (e.g. Herald) that designate a "broadcast/cameraman" user who should see a clean, UI-free view.
+
+**Parameters:**
+- `moduleId` (string): Your module identifier (e.g. `'coffee-pub-herald'`)
+- `callback` (function): Called with `(user)` and returns `{ hide: true }` to hide the menubar for that user, or `{ hide: false }` (or omit `hide`) to allow the menubar
+
+**Example:**
+```javascript
+const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
+blacksmith?.registerMenubarVisibilityOverride('my-module', (user) => {
+    const shouldHide = /* your logic */;
+    return { hide: shouldHide };
+});
+```
+
+### `unregisterMenubarVisibilityOverride(moduleId)`
+
+Unregister a visibility override (e.g. on module unload).
+
+**Parameters:**
+- `moduleId` (string): The same module ID used when registering
+
+**Example:**
+```javascript
+blacksmith?.unregisterMenubarVisibilityOverride('my-module');
+```
+
 ## Menubar Zones
 
 The menubar system organizes tools into three predefined zones:
@@ -1035,6 +1085,19 @@ For issues or questions about the Blacksmith Menubar API:
 
 The menubar supports **secondary bars** - additional toolbars that appear below the main menubar, similar to tabs. Only one secondary bar can be open at a time. When you open a new secondary bar, the existing one automatically closes.
 
+**Secondary bar methods at a glance:**
+
+| Method | Purpose |
+|--------|---------|
+| `registerSecondaryBarType(typeId, config)` | Define a bar type (height, persistence, groups). Call this first. |
+| `registerSecondaryBarItem(barTypeId, itemId, itemData)` | Add a button/control to a bar (icon, onClick, group, order). |
+| `registerSecondaryBarTool(barTypeId, toolId)` | Optional. Link a menubar tool to this bar so the menubar syncs the tool's active state when the bar opens/closes. |
+| `unregisterSecondaryBarItem(barTypeId, itemId)` | Remove an item from a bar. |
+| `openSecondaryBar(typeId, options)` / `closeSecondaryBar()` / `toggleSecondaryBar(typeId, options)` | Show, hide, or toggle a secondary bar (e.g. from a menubar tool's onClick). |
+| `updateSecondaryBarItemActive(barTypeId, itemId, active)` | Set which item is active on the bar (e.g. for radio-style mode buttons). |
+| `getSecondaryBarItems(barTypeId)` | Get the list of items for a bar. |
+| `updateSecondaryBar(data)` | Update data for an already-open bar (e.g. custom template content). |
+
 **Important:** **Always use the default tool system** unless your use case absolutely requires a custom template. The default tool system is simpler, faster to implement, timing-safe, and sufficient for most toolbars. Only use custom templates for complex UIs that cannot be achieved with simple button-based tools.
 
 **Common Use Cases:**
@@ -1472,7 +1535,7 @@ blacksmith.registerSecondaryBarTool('cartographer', 'cartographer-toggle');
 - `barTypeId` (string, required): The secondary bar type ID
 - `toolId` (string, required): The menubar tool ID that toggles this bar
 
-**Returns:** `boolean` - Success status
+**Returns:** No return value.
 
 **Note:** 
 - The tool must be registered with `toggleable: true` for the active state to work
