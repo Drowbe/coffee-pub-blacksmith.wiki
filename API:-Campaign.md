@@ -9,6 +9,28 @@ const api = game.modules.get('coffee-pub-blacksmith')?.api;
 const campaign = api?.campaign?.getCampaign?.();
 ```
 
+## Console Testing
+
+```js
+const api = game.modules.get('coffee-pub-blacksmith')?.api;
+
+console.log('Campaign API:', api?.campaign);
+console.log('Full Campaign:', api?.campaign?.getCampaign?.());
+console.log('Core:', api?.campaign?.getCore?.());
+console.log('Geography:', api?.campaign?.getGeography?.());
+console.log('Party:', api?.campaign?.getParty?.());
+console.log('Rulebooks:', api?.campaign?.getRulebooks?.());
+console.log('Journal Defaults:', api?.campaign?.getJournalDefaults?.());
+console.log('Prompt Context:', api?.campaign?.getPromptContext?.());
+```
+
+Quick readable dump:
+
+```js
+const campaign = game.modules.get('coffee-pub-blacksmith')?.api?.campaign?.getCampaign?.();
+console.log(JSON.stringify(campaign, null, 2));
+```
+
 ## Methods
 
 ### `campaign.getCampaign()`
