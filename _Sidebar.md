@@ -16,6 +16,7 @@
 * [API Pins][api-pins]
 * [API Chat Cards][api-chatcards]
 * [API Request Roll][api-requestroll]
+* [API Campaign][api-campaign]
 * [API OpenAI][api-openai]
 * [API Supplement][api-supplement]
 
@@ -41,6 +42,7 @@
 [api-pins]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Pins
 [api-chatcards]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Chat-Cards
 [api-requestroll]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Request-Roll
+[api-campaign]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Campaign
 [api-openai]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-OpenAI
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
 
