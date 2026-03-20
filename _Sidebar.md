@@ -18,7 +18,7 @@
 * [API Window][api-window]
 * [API Request Roll][api-requestroll]
 * [API Campaign][api-campaign]
-* [API OpenAI][api-openai]
+* [API OpenAI - DEPRECATED][api-openai]
 * [API Supplement][api-supplement]
 
 # Architecture
