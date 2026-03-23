@@ -25,6 +25,22 @@ You implement the window itself (Application V2 class, template, `getData`, acti
 
 ---
 
+## Window registry vs public base class
+
+These are **two different** supported surfaces on `game.modules.get('coffee-pub-blacksmith').api`:
+
+| Surface | Purpose |
+|---------|---------|
+| **Registry** (`registerWindow`, `openWindow`, `unregisterWindow`, …) | Register an **id** and an **opener** so toolbars, macros, and other modules can open your window **without importing your class**. |
+| **Base class** (`BlacksmithWindowBaseV2`, or `getWindowBaseV2()`) | **Subclass** Blacksmith’s Application V2 base when you build a window that uses the zone template and shared behavior (scroll save/restore, optional `data-action` delegation, window size constraints). |
+
+- Use the **registry** when something else (Blacksmith toolbar, another module, a macro) should call `openWindow('your-id')`.
+- Use **`api.BlacksmithWindowBaseV2`** (recommended) or **`api.getWindowBaseV2()`** when your module defines `class MyWindow extends BlacksmithWindowBaseV2`. **Do not** deep-link `scripts/window-base-v2.js` from another module’s manifest — that path is not a stable public contract; the API is.
+
+After Foundry **`ready`**, both are available on `module.api` (same object as the rest of the Blacksmith API).
+
+---
+
 ## Zone Contract (Summary)
 
 Windows that follow the Blacksmith contract use up to **five zones**. Only **Body** is required; the rest are optional.
@@ -273,6 +289,7 @@ Both are exposed on `module.api`.
 ## Version History
 
 - **Implemented** — Window API (`api-windows.js`), core template (`window-template.hbs`), base class (`window-base-v2.js`). Template data contract documented above.
+- **Public API** — `BlacksmithWindowBaseV2` and `getWindowBaseV2()` exposed on `module.api` so consumers do not import `scripts/window-base-v2.js` directly.
 
 ---
 
