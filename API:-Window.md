@@ -37,7 +37,11 @@ These are **two different** supported surfaces on `game.modules.get('coffee-pub-
 - Use the **registry** when something else (Blacksmith toolbar, another module, a macro) should call `openWindow('your-id')`.
 - Use **`api.BlacksmithWindowBaseV2`** (recommended) or **`api.getWindowBaseV2()`** when your module defines `class MyWindow extends BlacksmithWindowBaseV2`. **Do not** deep-link `scripts/window-base-v2.js` from another module’s manifest — that path is not a stable public contract; the API is.
 
-After Foundry **`ready`**, both are available on `module.api` (same object as the rest of the Blacksmith API).
+**Availability timing**
+
+- **`BlacksmithWindowBaseV2` / `getWindowBaseV2()`** — Set on `module.api` **as soon as Blacksmith’s module script has finished loading** (before `init` / `ready`), as long as your module loads **after** `coffee-pub-blacksmith` in the manifest (or depends on it). Use this when you resolve a base class at **module top level** (e.g. `class X extends resolveBase()`).
+- **Window registry** (`registerWindow`, `openWindow`, …) — Populated during Blacksmith’s **`ready`** handling; use after `ready` (or `Hooks.once('ready', …)`).
+- Most other **`module.api`** members — Still filled in **`ready`** as today.
 
 ---
 
@@ -122,12 +126,13 @@ Follow **documentation/applicationv2-window/guidance-applicationv2.md** to creat
 const blacksmith = game.modules.get('coffee-pub-blacksmith')?.api;
 
 if (blacksmith?.registerWindow) {
-    // Window API is available
+    // Window registry is available
 } else {
     Hooks.once('ready', () => {
-        // API should be available after ready
+        // Registry attaches during Blacksmith ready
     });
 }
+// `blacksmith?.BlacksmithWindowBaseV2` may already exist at module load (see “Availability timing” above).
 ```
 
 ### 3. Register Your Window
