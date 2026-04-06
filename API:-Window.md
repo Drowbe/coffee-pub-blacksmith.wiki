@@ -35,13 +35,13 @@ These are **two different** supported surfaces on `game.modules.get('coffee-pub-
 | **Base class** (`BlacksmithWindowBaseV2`, or `getWindowBaseV2()`) | **Subclass** Blacksmith’s Application V2 base when you build a window that uses the zone template and shared behavior (scroll save/restore, optional `data-action` delegation, window size constraints). |
 
 - Use the **registry** when something else (Blacksmith toolbar, another module, a macro) should call `openWindow('your-id')`.
-- Use **`api.BlacksmithWindowBaseV2`** (recommended) or **`api.getWindowBaseV2()`** when your module defines `class MyWindow extends BlacksmithWindowBaseV2`. **Do not** deep-link `scripts/window-base-v2.js` from another module’s manifest — that path is not a stable public contract; the API is.
+- Use **`api.BlacksmithWindowBaseV2`** (recommended) or **`api.getWindowBaseV2()`** when your module defines `class MyWindow extends BlacksmithWindowBaseV2`. **Do not** deep-link `scripts/window-base.js` or the legacy shim `scripts/window-base-v2.js` from another module’s manifest — use **`module.api`**; file paths are not the stable contract.
 
 **Availability timing**
 
-- **`BlacksmithWindowBaseV2` / `getWindowBaseV2()`** — Set on `module.api` **as soon as Blacksmith’s module script has finished loading** (before `init` / `ready`), as long as your module loads **after** `coffee-pub-blacksmith` in the manifest (or depends on it). Use this when you resolve a base class at **module top level** (e.g. `class X extends resolveBase()`).
-- **Window registry** (`registerWindow`, `openWindow`, …) — Populated during Blacksmith’s **`ready`** handling; use after `ready` (or `Hooks.once('ready', …)`).
-- Most other **`module.api`** members — Still filled in **`ready`** as today.
+- **`BlacksmithWindowBaseV2` / `getWindowBaseV2()`** — Also patched on `module.api` **as soon as Blacksmith’s module script has finished loading** (before `init` / `ready`), as long as your module loads **after** `coffee-pub-blacksmith` in the manifest (or depends on it). Use this when you resolve a base class at **module top level** (e.g. `class X extends resolveBase()`).
+- **Window registry** (`registerWindow`, `openWindow`, …) — Placeholders are cleared when the **api-windows** dynamic import completes during Blacksmith’s **`init`** (after `await addToolbarButton()`). Prefer calling **`registerWindow`** / **`openWindow`** from **`ready`** or after **`await BlacksmithAPI.waitForReady()`** so the rest of the stack is consistent.
+- **Most other `module.api` members** — The **public shell** (`registerModule`, `utils`, `HookManager`, menubar bindings, etc.) is assigned **synchronously at the start of Blacksmith’s `init`** (before any `await` there). **Asset-backed** fields (`assetLookup`, merged `BLACKSMITH` constants) finish during Blacksmith’s **`ready`**; use **`BlacksmithAPI.waitForReady()`** if you need that data. See **documentation/architecture-blacksmith.md** §3.2–3.3.
 
 ---
 
@@ -293,8 +293,9 @@ Both are exposed on `module.api`.
 
 ## Version History
 
-- **Implemented** — Window API (`api-windows.js`), core template (`window-template.hbs`), base class (`window-base-v2.js`). Template data contract documented above.
-- **Public API** — `BlacksmithWindowBaseV2` and `getWindowBaseV2()` exposed on `module.api` so consumers do not import `scripts/window-base-v2.js` directly.
+- **Implemented** — Window API (`api-windows.js`), core template (`window-template.hbs`), base class (`window-base.js`). Template data contract documented above.
+- **Public API** — `BlacksmithWindowBaseV2` and `getWindowBaseV2()` exposed on `module.api` so consumers do not import Blacksmith base scripts directly.
+- **Rename** — Canonical file `window-base.js`; `window-base-v2.js` is a one-release re-export shim for stale deep links.
 
 ---
 
