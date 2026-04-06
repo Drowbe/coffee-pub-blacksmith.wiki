@@ -14,11 +14,18 @@ Coffee Pub Blacksmith offers a clean, reliable integration path for external mod
 
 - ✅ **Handles timing issues automatically** - No more race conditions
 - ✅ **Provides consistent interface** - Same API regardless of when you call it  
-- ✅ **Manages availability checks** - Automatically waits for Blacksmith to be ready
+- ✅ **Manages availability checks** - **`BlacksmithAPI.waitForReady()`** waits until asset caches and globals are synced (**after** `markReadyForConsumers()` in Blacksmith’s **`ready`**)
 - ✅ **Offers debugging tools** - Console commands to verify integration
-- ✅ **Simple direct access** - No async/await complexity
+- ✅ **Simple direct access** - **`game.modules.get('coffee-pub-blacksmith').api`** is non-null early (see below)
 
-You can access global objects directly once Blacksmith is ready:
+**Initialization timing (important):**
+
+- **`module.api`** (on `game.modules.get('coffee-pub-blacksmith')`) is assigned **synchronously at the start of Blacksmith’s `init`**, before any `await` in that hook, so other modules’ **`ready`** handlers never see a **null** API for registration and utilities.
+- **Asset JSON, `AssetLookup`, and merged `BLACKSMITH` keys** are loaded during Blacksmith’s **`ready`**. The **`BLACKSMITH`** object on **`api.BLACKSMITH`** is the same reference as the internal one—it gains keys as merges run; **`api.assetLookup`** is updated to the live instance after **`initializeAssetLookupInstance`**.
+- **`BlacksmithAPI.waitForReady()`** (and **`get()`**) resolve **after** assets are merged and **`markReadyForConsumers()`** runs—use this when you need **full asset-backed constants** or **`window.Blacksmith*`** globals to be in sync.
+- **`window.BlacksmithUtils`**, **`BlacksmithConstants`**, etc. are assigned when **`markReadyForConsumers()`** runs, not at the first line of **`ready`**.
+
+You can access global objects directly **after** `BlacksmithAPI.waitForReady()` (or after you know Blacksmith has finished its early **`ready`** work, if you only need `module.api`):
 
 ```javascript
 const hookManager = BlacksmithHookManager;
@@ -93,7 +100,7 @@ Import the Blacksmith API bridge file to ensure the API is available:
 import { BlacksmithAPI } from '/modules/coffee-pub-blacksmith/api/blacksmith-api.js';
 ```
 
-**Why import?**: The global objects are only available after Blacksmith is fully ready. Importing the bridge file ensures proper initialization and timing.
+**Why import?**: The bridge file exposes **`BlacksmithAPI`** ( **`waitForReady`**, **`get`**, helpers). Importing it does not replace **`waitForReady()`**—globals such as **`window.BlacksmithUtils`** are still attached when **`markReadyForConsumers()`** runs after asset load. For **`module.api.registerModule`** in **`ready`**, you can use **`game.modules.get('coffee-pub-blacksmith').api`** without waiting for **`waitForReady()`** once Blacksmith’s **`init`** has run the synchronous API assign. See **architecture-blacksmith.md** §3.3.
 
 ## **Step 3: Register Your Module (Required)**
 
@@ -560,19 +567,6 @@ Each asset now includes enhanced metadata:
     "type": "volume",
     "category": "setting",
     "description": "Standard volume level for most sounds"
-}
-
-// theme example
-{
-    "name": "Dark And Stormy", // this is what shows as a choice in the settings
-    "id": "theme-dark",
-    "value": "cardsdark", // this gets used in the settings and passed to css for processing
-    "constantname": "THEMEDARK",
-    "path": "",
-    "tags": ["theme", "dark", "stormy", "atmospheric"],
-    "type": "theme",
-    "category": "theme",
-    "description": "This dark theme envelops your tabletop in a brooding atmosphere where shadows dance and lightning crackles, creating the perfect backdrop for mysterious adventures."
 }
 
 // background image example
@@ -1057,11 +1051,12 @@ BlacksmithHookManager.registerHook({
 ## **Utils - Utility Functions**
 **Purpose**: Access to Blacksmith's utility functions for common operations
 
-**Note**: For access to Blacksmith's global constants and choice arrays (themes, sounds, tables, etc.), use the global constants object:
+**Note**: For access to Blacksmith's global constants and choice arrays (themes, sounds, tables, **macros**, etc.), use the global constants object:
 ```javascript
 const themeChoices = BlacksmithConstants.arrThemeChoices;
 const soundChoices = BlacksmithConstants.arrSoundChoices;
 const tableChoices = BlacksmithConstants.arrTableChoices;
+const macroChoices = BlacksmithConstants.arrMacroChoices;  // Macro names for dropdowns (e.g. open Regent window)
 ```
 
 **💡 Explore All Utilities**: Use the console command `BlacksmithAPIUtils()` to see a complete list of all available utility functions and their current values.
@@ -1073,15 +1068,15 @@ const tableChoices = BlacksmithConstants.arrTableChoices;
 ### **Available Constants:**
 - **Sound Constants**: `BlacksmithConstants.SOUNDNOTIFICATION01`, `BlacksmithConstants.SOUNDBUTTON01`, `BlacksmithConstants.SOUNDSUCCESS`, etc.
 - **Background Constants**: `BlacksmithConstants.BACKSKILLCHECK`, `BlacksmithConstants.BACKABILITYCHECK`, `BlacksmithConstants.BACKSAVINGTHROW`, etc.
-- **Theme Constants**: `BlacksmithConstants.THEMEDEFAULT`, `BlacksmithConstants.THEMEBLUE`, `BlacksmithConstants.THEMERED`, etc.
+- **Chat card themes** (IDs / CSS classes): use **`ChatCardsAPI`** / `CHAT_CARD_THEMES` in `api-chat-cards.js` — not `BlacksmithConstants.THEME*` (legacy removed).
 - **Icon Constants**: `BlacksmithConstants.ICONNONE`, `BlacksmithConstants.ICONCHESSQUEEN`, `BlacksmithConstants.ICONSHIELD`, etc.
 - **Volume Constants**: `BlacksmithConstants.SOUNDVOLUMESOFT`, `BlacksmithConstants.SOUNDVOLUMENORMAL`, `BlacksmithConstants.SOUNDVOLUMELOUD`
+- **Choice arrays (for dropdowns)**: `BlacksmithConstants.arrThemeChoices`, `BlacksmithConstants.arrSoundChoices`, `BlacksmithConstants.arrTableChoices`, `BlacksmithConstants.arrMacroChoices` (object: value → label, e.g. for macro pickers)
 
 ### **Access Methods:**
 ```javascript
 // Method 1: BlacksmithConstants (recommended for external modules)
 const sound = BlacksmithConstants.SOUNDNOTIFICATION01;
-const theme = BlacksmithConstants.THEMEDEFAULT;
 
 // Method 2: Asset Lookup (for tag-based searching)
 const assetLookup = BlacksmithAPI.getAssetLookup();
@@ -1746,7 +1741,7 @@ Hooks.once('ready', () => {
 - No confirmation of successful registration
 
 **Solutions:**
-1. **Check timing**: Register during `init` hook, not later
+1. **Check timing**: Register during **`ready`** (or after **`await BlacksmithAPI.waitForReady()`**); do not use **`init`** for **`registerModule`**
 2. **Verify function**: Ensure `registerModule` exists before calling
 3. **Check parameters**: Provide required name and version
 4. **Add error handling**: Catch and log registration errors
@@ -2121,12 +2116,12 @@ For full canvas layer API documentation, see: **`documentation/api-canvas.md`**
 - **Wrong Import Path**: Don't use `/scripts/` - use `/api/`
 - **Missing Module ID**: Always provide module ID for settings access
 - **Incorrect Parameter Order**: Check parameter documentation carefully
-- **Using null objects**: Wait for Blacksmith to be ready before accessing global objects
+- **Using null objects**: Wait for **`BlacksmithAPI.waitForReady()`** before using **`window.Blacksmith*`** globals; **`module.api`** in **`ready`** is non-null after Blacksmith’s synchronous **`init`** API assign
 
 ## **🔧 Integration Checklist:**
 - [ ] Import the bridge file: `import { BlacksmithAPI } from '/modules/coffee-pub-blacksmith/api/blacksmith-api.js'`
-- [ ] Wait for Blacksmith to be ready (global objects are automatically available after import)
-- [ ] Register your module during the 'init' hook
+- [ ] Call **`await BlacksmithAPI.waitForReady()`** when you need asset-backed data; skip if you only need **`registerModule`** / **`utils`** from **`module.api`** in **`ready`**
+- [ ] Register your module during the **`ready`** hook (not **`init`**)
 - [ ] Always provide context for hook cleanup
 - [ ] Use proper error handling and availability checks
 - [ ] Test integration with provided console commands
@@ -2206,7 +2201,7 @@ When `position` is not provided, the user is prompted to click on the canvas to 
 ## **Related Documentation**
 
 - **[Hook Manager API Documentation](api-hookmanager.md)** - Hook registration, priority, performance, and debugging
-- **[OpenAI API Documentation](api-openai.md)** - AI-powered functionality and content generation
+- **OpenAI API:** AI-powered functionality is provided by the optional module **Coffee Pub Regent**. See **[Coffee Pub Regent — OpenAI API](../../coffee-pub-regent/documentation/api-openai.md)**.
 - **[Toolbar API Documentation](api-toolbar.md)** - Dynamic toolbar system for external modules
 - **[Menubar API Documentation](api-menubar.md)** - Global menubar and secondary bars for external modules
 - **[Socket API Documentation](api-sockets.md)** - Unified socket management with SocketLib integration
