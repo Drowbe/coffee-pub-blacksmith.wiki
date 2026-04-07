@@ -1,4 +1,4 @@
-# Blacksmith Module â€” Overall Architecture
+# Blacksmith Module Overall Architecture
 
 **Audience:** Contributors to the Blacksmith codebase.
 
