@@ -2,9 +2,9 @@
 
 **Audience:** Developers integrating with Blacksmith and leveraging the exposed API.
 
-> **Current state:** Unplaced pins are the normal, primary use case. **Remaining work** (tests, Phase 4–5) is tracked in `architecture-pins.md` and `TODO.md`.
+> **Current state:** Unplaced pins are the normal, primary use case. **Remaining work** (tests, deeper profile/search UX, and follow-on phases) is tracked in `architecture-pins.md`, `TODO.md`, and `plan-pins.md`.
 >
-> **Unplaced pins:** most pins are created and configured without being on the canvas (notes, quests, etc. have pin data; only some are placed). Unplaced pin support is implemented: create without `sceneId`/x/y → unplaced; `place(pinId, { sceneId, x, y })` to put on a scene; `unplace(pinId)` to remove from canvas but keep data; `list({ unplacedOnly: true })`; hooks `blacksmith.pins.created`, `blacksmith.pins.placed`, `blacksmith.pins.unplaced`. Pins render using pure DOM approach (no PIXI), support Font Awesome icons, image URLs, and text (iconText), support multiple shapes (circle, square, none), and dispatch hover/click/double-click/right-click/middle-click/drag events. Context menu registration system allows modules to add custom menu items. Pin animation system (`ping()`) with 11 animation types (including 'ping' combo) and sound support, with broadcast capability. Event animations: optional per-pin animations and sounds on hover, click, double-click, add (when placed on canvas), and delete (configurable in Configure Pin). Automatic visibility filtering based on ownership permissions and per-user visibility filters (`pins.setGlobalVisibility`, `pins.setModuleVisibility`). Text display system with multiple layouts (under, over, above, right, left, arc-above, arc-below), display modes (always, hover, never, gm), and scaling options. Border and text scaling with zoom. Icon/image type changes (icon ↔ image swaps) are automatically detected and handled during `update()`. Pin type system with default 'default' type for categorization and filtering. GM bulk delete controls (`deleteAll()`, `deleteAllByType()`) available via API and context menu with `moduleId` filtering. GM proxy methods (`createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`) for permission escalation. Ownership resolver hook (`blacksmith.pins.resolveOwnership`) for custom ownership mapping. Reconciliation helper (`reconcile()`) for repairing module-tracked pin links. Helper methods: `exists()`, `panTo()`, `findScene()`, `refreshPin()`, `place()`, `unplace()`.
+> **Unplaced pins:** most pins are created and configured without being on the canvas (notes, quests, etc. have pin data; only some are placed). Unplaced pin support is implemented: create without `sceneId`/x/y → unplaced; `place(pinId, { sceneId, x, y })` to put on a scene; `unplace(pinId)` to remove from canvas but keep data; `list({ unplacedOnly: true })`; hooks `blacksmith.pins.created`, `blacksmith.pins.placed`, `blacksmith.pins.unplaced`. Pins render using pure DOM approach (no PIXI), support Font Awesome icons, image URLs, and text (iconText), support multiple shapes (circle, square, none), and dispatch hover/click/double-click/right-click/middle-click/drag events. Context menu registration system allows modules to add custom menu items. Pin animation system (`ping()`) with 11 animation types (including 'ping' combo) and sound support, with broadcast capability. Event animations: optional per-pin animations and sounds on hover, click, double-click, add (when placed on canvas), and delete (configurable in Configure Pin). Automatic visibility filtering based on ownership permissions and per-user visibility filters (`pins.setGlobalVisibility`, `pins.setModuleVisibility`, `pins.setTagVisibility`) plus named client-side visibility profiles. Text display system with multiple layouts (under, over, above, right, left, arc-above, arc-below), display modes (always, hover, never, gm), and scaling options. Border and text scaling with zoom. Icon/image type changes (icon ↔ image swaps) are automatically detected and handled during `update()`. Pins support a coarse technical `type` (displayed in the UI as "Category") plus user-facing `tags[]` classification. The `group` field has been removed (schema v4 auto-migrates any existing group values into tags). Built-in taxonomy data can be loaded from `resources/pin-taxonomy.json`, an optional world-level taxonomy JSON can override/extend it, and modules can register additional taxonomy metadata at runtime. The Pin Layers window now includes profile-aware search that defaults to visible pins and requires an explicit toggle to include filtered pins. GM bulk delete controls (`deleteAll()`, `deleteAllByType()`) available via API and context menu with `moduleId` filtering. GM proxy methods (`createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`) for permission escalation. Ownership resolver hook (`blacksmith.pins.resolveOwnership`) for custom ownership mapping. Reconciliation helper (`reconcile()`) for repairing module-tracked pin links. Helper methods: `exists()`, `panTo()`, `findScene()`, `refreshPin()`, `place()`, `unplace()`.
 
 ## Overview
 
@@ -26,7 +26,7 @@ The pins API follows Blacksmith's standard pattern:
 - **`scripts/pins-schema.js`** - Data model, validation, migration (Phase 1.1)
 - **`scripts/manager-pins.js`** - Internal manager with CRUD, permissions, event handler registration, and context menu item registration (Phase 1.2, 1.3)
 - **`scripts/pins-renderer.js`** - Pure DOM pin rendering (circle/square/none + Font Awesome icons or image URLs), DOM events, context menu (Phase 2, 3)
-- **`scripts/api-pins.js`** - Public API wrapper (`PinsAPI`) exposing CRUD, `place()`, `unplace()`, `on()`, `registerContextMenuItem()`, `registerPinType()`, `getPinTypeLabel()`, `reload()`, `refreshPin()`, `deleteAll()`, `deleteAllByType()`, `createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`, `reconcile()`, visibility filters (`setGlobalVisibility`, `setModuleVisibility`), `isAvailable()`, `isReady()`, `whenReady()`
+- **`scripts/api-pins.js`** - Public API wrapper (`PinsAPI`) exposing CRUD, `place()`, `unplace()`, `on()`, `registerContextMenuItem()`, `registerPinType()`, taxonomy helpers (`loadBuiltinTaxonomy()`, `registerPinTaxonomy()`, `getPinTaxonomy()`, `getPinTaxonomyChoices()`), `getPinTypeLabel()`, `reload()`, `refreshPin()`, `deleteAll()`, `deleteAllByType()`, `createAsGM()`, `updateAsGM()`, `deleteAsGM()`, `requestGM()`, `reconcile()`, visibility filters (`setGlobalVisibility`, `setModuleVisibility`, `setTagVisibility`) and named profile helpers (`listVisibilityProfiles()`, `saveVisibilityProfile()`, `applyVisibilityProfile()`, `deleteVisibilityProfile()`), tag registry helpers (`getTagRegistry()`, `deleteTagGlobally()`, `renameTagGlobally()`, `seedTagRegistryIfEmpty()`), `isAvailable()`, `isReady()`, `whenReady()`. **Note**: `setGroupVisibility`/`getGroupVisibility` removed — groups have been replaced by tags.
 - **`scripts/blacksmith.js`** - Exposes `module.api.pins = PinsAPI`; hooks for `canvasReady` / `updateScene` pin loading
 - **`styles/pins.css`** - All pin styling (CSS variables for configuration)
 
@@ -79,6 +79,7 @@ Blacksmith does **not** create a default or test pin. To exercise the pins API:
 5. **Register handlers** with `pins.on(...)`. Use `{ moduleId: 'your-module' }` to scope events, and `signal` or the returned disposer for cleanup.
 6. **Cleanup on unload**: Call your disposers or `controller.abort()` in your module's `Hooks.on('unloadModule', ...)` when your module ID unloads.
 7. **Register pin types with friendly names**: If your module uses multiple pin types (e.g. sticky-notes vs pins), call `pins.registerPinType(moduleId, type, friendlyName)` so context menus, tools, and other UI show the name you provide (e.g. "Squire Sticky Notes") instead of inferring a label. See [Registering pin types (friendly names)](#registering-pin-types-friendly-names).
+8. **Use `tags[]` for user-facing classification**: Keep `type` coarse/technical (it's your module's category key), and use `tags[]` for fine-grained filterable labels. Groups have been removed — any group values on old pins are automatically migrated into tags on schema upgrade.
 
 #### Registering pin types (friendly names)
 
@@ -197,7 +198,8 @@ interface PinData {
   textMaxLength?: number; // Maximum text length before ellipsis (default: 0 = no limit)
   textMaxWidth?: number; // Max characters per line before wrap (default: 0 = single line); break at word boundary. For arc layouts, used as a character-based or pixel-based line budget that scales with arc radius (outer arcs fit more text).
   textScaleWithPin?: boolean; // Whether text scales with pin size based on zoom (default: true). If false, text stays fixed size.
-  type?: string; // Pin type/category (e.g., 'note', 'quest', 'location', 'npc'). Defaults to 'default' if not specified. Used for filtering and organization.
+  type?: string; // Pin category key (e.g., 'note', 'quest', 'location', 'npc'). Defaults to 'default'. Used for coarse filtering and organization. Displayed in the Pins window as "Category".
+  tags?: string[]; // User-facing classification tags. Supports registered and freeform values; normalized to lowercase kebab-case. Use tags for all fine-grained filtering — the old `group` field was removed (v4 schema auto-migrates group values into tags).
   allowDuplicatePins?: boolean; // If true, the same source (e.g. one journal page) may have multiple pins on the map; if false (default), one pin per source (creating replaces existing). Configurable in Configure Pin header.
   config?: Record<string, unknown>;
   moduleId: string; // consumer module id
@@ -1332,6 +1334,41 @@ Returns `true` if the module's pins are visible for the current user.
 
 ```javascript
 const visible = pins.getModuleVisibility('coffee-pub-squire');
+```
+
+### Tag Registry (GM-only write)
+
+The **world-level tag registry** (`pinTagRegistry` world setting) is a sorted, deduplicated list of every tag string ever used across all pins in the world. It is seeded on `ready` from the built-in taxonomy and auto-populated whenever a pin is created or updated. Players can read it; only GMs can write.
+
+The registry is used to populate tag suggestion chips in the Configure Pin window and the Pin Layers manage mode, so GMs see all tags that exist even if no pin currently uses them.
+
+#### `pins.getTagRegistry()`
+Returns a **copy** of the current world tag registry as `string[]`.
+
+```javascript
+const tags = pins.getTagRegistry();
+// → ['encounter', 'location', 'npc', 'quest', ...]
+```
+
+#### `pins.deleteTagGlobally(tagKey)` *(GM only)*
+Removes `tagKey` from the world registry **and** scrubs it from every pin on every scene, and from all saved visibility profile snapshots.
+
+```javascript
+await pins.deleteTagGlobally('old-tag');
+```
+
+#### `pins.renameTagGlobally(oldKey, newKey)` *(GM only)*
+Renames `oldKey` → `newKey` in the world registry, on every pin on every scene, and in all saved visibility profile snapshots.
+
+```javascript
+await pins.renameTagGlobally('dungeon', 'dungeon-entrance');
+```
+
+#### `pins.seedTagRegistryIfEmpty()`
+Merges taxonomy tags into the world registry unconditionally, then scans all scenes for pin tags (only when the registry was previously empty). Called automatically on `ready`; expose here for modules that need to trigger a re-seed after registering new taxonomy.
+
+```javascript
+await pins.seedTagRegistryIfEmpty();
 ```
 
 ### GM-Only Hidden Indicator
