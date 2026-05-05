@@ -14,6 +14,7 @@
 * [API Sockets][api-sockets]
 * [API Stats][api-stats]
 * [API Pins][api-pins]
+* [API Tags][api-tags]
 * [API Chat Cards][api-chatcards]
 * [API Window][api-window]
 * [API Request Roll][api-requestroll]
@@ -41,6 +42,7 @@
 [api-sockets]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Sockets
 [api-stats]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Stats
 [api-pins]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Pins
+[api-tags]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Tags
 [api-chatcards]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Chat-Cards
 [api-window]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Window
 [api-requestroll]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Request-Roll
