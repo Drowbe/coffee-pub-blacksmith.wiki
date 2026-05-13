@@ -138,7 +138,7 @@ Hooks.once('init', async () => {
     const cx = (dims.width ?? 2000) / 2;
     const cy = (dims.height ?? 2000) / 2;
     await pins.place(pin.id, { sceneId: canvas.scene.id, x: cx, y: cy });
-    await pins.reload();
+    // reload() not needed — place() updates the renderer automatically on the active scene
   }
 });
 ```
@@ -215,6 +215,8 @@ interface PinData {
   type?: string; // Pin category key (e.g., 'note', 'quest', 'location', 'npc'). Defaults to 'default'. Used for coarse filtering and organization. Displayed in the Pins window as "Category".
   tags?: string[]; // User-facing classification tags. Supports registered and freeform values; normalized to lowercase kebab-case. Use tags for all fine-grained filtering — the old `group` field was removed (v4 schema auto-migrates group values into tags).
   allowDuplicatePins?: boolean; // If true, the same source (e.g. one journal page) may have multiple pins on the map; if false (default), one pin per source (creating replaces existing). Configurable in Configure Pin > Permissions.
+  imageFit?: 'fill' | 'contain' | 'cover' | 'none' | 'scale-down' | 'zoom'; // Controls how image URLs are sized inside the pin element (default: 'cover'). 'cover' fills the pin dimensions, cropping if needed. 'contain' letterboxes to preserve aspect ratio. 'none' renders at natural size. 'zoom' uses imageZoom to scale beyond cover. Ignored for Font Awesome icons.
+  imageZoom?: number; // Scale multiplier when imageFit is 'zoom' (default: 1, clamped 1–2). 1 = same as cover, 1.5 = 50% zoom in. Ignored for other imageFit values.
   config?: {
     blacksmithVisibility?: 'visible' | 'hidden' | 'owner'; // Map visibility for non-GMs: 'visible' (default), 'hidden' (players do not see the pin on the map), or 'owner' (only users who can edit the pin see it on the map). GM-only field. Separate from ownership. Editable in Configure Pin > Permissions or per-pin in Browse view.
     [key: string]: unknown;
@@ -286,7 +288,7 @@ await pins.whenReady();
 const pin = await pins.create({ id: crypto.randomUUID(), moduleId: 'my-module' });
 if (canvas?.scene) {
   await pins.place(pin.id, { sceneId: canvas.scene.id, x: 1000, y: 800 });
-  await pins.reload();
+  // reload() not needed — place() updates the renderer automatically on the active scene
 }
 ```
 
@@ -381,7 +383,7 @@ const placedPin = await pinsAPI.create({
   type: 'note',
   image: '<i class="fa-solid fa-star"></i>'
 }, { sceneId: canvas.scene?.id });
-await pins.reload();
+// reload() not needed — create() with sceneId updates the renderer automatically
 ```
 
 ```javascript
@@ -589,7 +591,7 @@ const updatedPin = await pinsAPI.update(pin.id, { text: 'Hot Forge' });
 
 // Place an unplaced pin via update
 await pinsAPI.update(pin.id, { sceneId: canvas.scene.id, x: 1200, y: 900 });
-await pins.reload();
+// reload() not needed — update() handles renderer automatically on the active scene
 
 // Unplace a pin (remove from canvas, keep data)
 await pinsAPI.update(pin.id, { unplace: true });
@@ -645,7 +647,7 @@ await pinsAPI.delete(pin.id, { sceneId: 'some-scene-id' });
 - `Error` if permission denied
 
 ### `pins.place(pinId, placement)`
-Place an unplaced pin on a scene at the given coordinates. The pin must currently be unplaced. After placing, call `pins.reload()` if you need the pin to appear on the canvas immediately.
+Place an unplaced pin on a scene at the given coordinates. The pin must currently be unplaced. When placing onto the currently active scene, the renderer updates automatically — `pins.reload()` is **not** required. `reload()` is only needed if the Blacksmith layer container hasn't been initialized yet (i.e., the layer was never activated since page load).
 
 **Returns**: `Promise<PinData | null>` - The updated pin data (with `sceneId`, `x`, `y` set), or `null` if the pin was not found or was not unplaced
 
@@ -663,7 +665,7 @@ const pin = await pins.create({
   image: '<i class="fa-solid fa-flag"></i>'
 });
 await pins.place(pin.id, { sceneId: canvas.scene.id, x: 1200, y: 900 });
-await pins.reload();
+// reload() not needed — the renderer updates automatically on the active scene
 ```
 
 **Throws**: 
@@ -1623,7 +1625,11 @@ await pins.ping(pinId, {
 - Ripple creates a temporary DOM element that is removed after animation completes
 
 ### `pins.reload(options?)`
-Reload pins from scene flags and re-render on the canvas. Use when pins exist in data but don’t appear (e.g. after refresh or scene change). Calls via API only; no dynamic imports.
+Reload pins from scene flags and re-render on the canvas.
+
+**When you need it**: `create()` and `place()` automatically update the renderer when the target is the currently active scene and the Blacksmith layer container is already initialized. `reload()` is needed when: (1) the layer container doesn’t exist yet (layer never activated since page load — call `whenReady()` first to avoid this), or (2) pins exist in scene flags but don’t appear after a scene change or page refresh.
+
+**When you don’t need it**: Normal `create()`, `place()`, `update()`, and `delete()` calls on the active scene handle their own rendering. Don’t add `reload()` after every pin operation as a precaution — it’s a full re-render of all pins and has a cost.
 
 **Returns**: `Promise<{ reloaded: number; containerReady: boolean; pinsInData: number; layerActive: boolean }>`
 
