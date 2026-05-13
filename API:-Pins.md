@@ -957,6 +957,10 @@ if (results.errors.length > 0) {
 
 **Use Case**: When modules store pin IDs in their own data structures (e.g., journal entry flags), this method helps repair broken links when pins are deleted or moved between scenes.
 
+**Important — reconcile does not persist**: `setPinId` and `setSceneId` mutate the items in the array you pass in, but do not write anything back to Foundry flags or any external store. After calling `reconcile()`, you must persist any changes yourself (e.g., `scene.setFlag(moduleId, 'nodes', items)`). If you skip this step, orphaned references reappear on the next page reload.
+
+**Intended pattern**: Call `reconcile()` at scene-load / sync time (e.g., inside `canvasReady`, `syncScenePins`, or `populateGatheringSpotsForScene`) to repair stale references before iterating your data. For real-time cleanup when a pin is deleted mid-session, listen to the deletion hooks instead (see [Deletion hooks](#deletion-hooks-blacksmithpinsdeleted-etc) below).
+
 ---
 
 ### Pin configuration window – contracts and behavior
@@ -1864,7 +1868,9 @@ Hooks.on('blacksmith.pins.updated', async ({ pinId, moduleId, pin, patch }) => {
 ```
 
 **`blacksmith.pins.deleted`**  
-Fired when a single pin is deleted: after `pins.delete()` returns successfully. Use this to clear module data tied to the pin (e.g. clear `pinId` / `sceneId` from a note, refresh UI). Fired for both API-driven deletes and the core **Delete Pin** context menu. Works for both placed and unplaced pins.
+Fired when a single pin is deleted: after `pins.delete()` returns successfully. Use this to clear module data tied to the pin (e.g. clear `pinId` / `sceneId` from a note, refresh UI). Fired for both API-driven deletes and the core **Delete Pin** context menu (right-click on canvas or Manage Pins single-delete). Works for both placed and unplaced pins.
+
+> **This hook does NOT fire for bulk deletions.** If a user deletes via `deleteAll()` or `deleteAllByType()` (including Manage Pins bulk-delete-by-type), `blacksmith.pins.deleted` is not called per pin — only `blacksmith.pins.deletedAll` or `blacksmith.pins.deletedAllByType` fires. To handle all deletion paths, listen to all three hooks. Because the bulk hooks do not carry per-pin IDs, the recommended pattern is to call `pins.reconcile()` inside the bulk-delete handlers to identify and clear orphaned references.
 
 **Payload**:
 ```js
@@ -1931,6 +1937,48 @@ Hooks.on('blacksmith.pins.deletedAllByType', ({ sceneId, type, moduleId, count }
   if (type === 'quest' && moduleId === 'my-module') {
     console.log(`Deleted ${count} quest pins on scene ${sceneId}`);
   }
+});
+```
+
+**Full-coverage pattern — handling all deletion paths**
+
+Because `blacksmith.pins.deleted` only fires for single-pin deletes, modules that track per-item pin references need to handle all three hooks. The bulk hooks don't include per-pin IDs, so the correct approach is to run a `reconcile()` pass after a bulk delete fires, then persist the result.
+
+```javascript
+const MODULE_ID = 'my-module';
+
+// Single-pin delete — pinId is available directly
+Hooks.on('blacksmith.pins.deleted', async ({ pinId, moduleId }) => {
+  if (moduleId !== MODULE_ID) return;
+  const scene = game.scenes.get(canvas.scene?.id);
+  const nodes = scene?.getFlag(MODULE_ID, 'nodes') ?? [];
+  const updated = nodes.map(n => n.pinId === pinId ? { ...n, pinId: null } : n);
+  await scene.setFlag(MODULE_ID, 'nodes', updated);
+});
+
+// Bulk deletes — no per-pin IDs, so reconcile instead
+async function reconcileAndPersist(sceneId) {
+  const scene = game.scenes.get(sceneId);
+  if (!scene) return;
+  const nodes = foundry.utils.deepClone(scene.getFlag(MODULE_ID, 'nodes') ?? []);
+  const results = await game.modules.get('coffee-pub-blacksmith')?.api?.pins?.reconcile({
+    sceneId,
+    moduleId: MODULE_ID,
+    items: nodes,
+    getPinId: (n) => n.pinId ?? null,
+    setPinId: (n, id) => { n.pinId = id; },
+  });
+  if (results?.unlinked > 0) {
+    await scene.setFlag(MODULE_ID, 'nodes', nodes);
+  }
+}
+
+Hooks.on('blacksmith.pins.deletedAll', ({ sceneId, moduleId }) => {
+  if (moduleId === MODULE_ID) reconcileAndPersist(sceneId);
+});
+
+Hooks.on('blacksmith.pins.deletedAllByType', ({ sceneId, moduleId }) => {
+  if (moduleId === MODULE_ID) reconcileAndPersist(sceneId);
 });
 ```
 
