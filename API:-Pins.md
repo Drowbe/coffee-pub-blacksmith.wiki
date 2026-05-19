@@ -259,10 +259,33 @@ interface ApiPinData extends StoredPinData {
 interface PinEvent {
   type: 'hoverIn' | 'hoverOut' | 'click' | 'doubleClick' | 'rightClick' | 'middleClick' | 'dragStart' | 'dragMove' | 'dragEnd';
   pin: ApiPinData;
+  pinId: string;
+  moduleId: string;
+  pinType: string;
   sceneId: string;
   userId: string;
   modifiers: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean };
   originalEvent: MouseEvent; // DOM MouseEvent (pure DOM approach)
+}
+```
+
+### PinLifecycleEvent
+
+`pins.on()` also supports lifecycle events. Single-pin lifecycle payloads include `pinId`, `moduleId`, `pinType`, `sceneId`, and `pin`. Bulk lifecycle payloads omit `pin` and include summary data such as `count`.
+
+```typescript
+interface PinLifecycleEvent {
+  type: 'created' | 'placed' | 'unplaced' | 'updated' | 'deleted' | 'deletedAll' | 'deletedAllByType';
+  pinId?: string;
+  moduleId?: string | null;
+  pinType?: string | null;
+  sceneId: string | null;
+  pin?: ApiPinData;
+  placement?: 'placed' | 'unplaced';
+  patch?: Record<string, unknown>;
+  config?: Record<string, unknown>;
+  count?: number;
+  typeKey?: string; // used by deletedAllByType
 }
 ```
 
@@ -1240,7 +1263,7 @@ const tagged = pinsAPI.list({ sceneId: canvas.scene.id, tag: 'quest' });
 - `Error` if scene not found (when sceneId required and invalid)
 
 ### `pins.on(eventType, handler, options?)`
-Register an event handler. Returns a disposer function. Events are dispatched when users interact with pins (hover, click, double-click, right-click, middle-click, drag, etc.).
+Register an event handler. Returns a disposer function. Events are dispatched for both user interactions and pin lifecycle changes.
 
 **Returns**: `() => void` - Disposer function to unregister the handler
 
@@ -1256,6 +1279,10 @@ off();
 const controller = new AbortController();
 pinsAPI.on('click', handler, { signal: controller.signal });
 // Later: controller.abort() automatically removes the handler
+
+pinsAPI.on('deleted', ({ pinId, moduleId }) => {
+  console.log(`Pin ${pinId} from ${moduleId} was deleted`);
+}, { moduleId: 'my-module' });
 ```
 
 **Event Types**:
@@ -1268,13 +1295,25 @@ pinsAPI.on('click', handler, { signal: controller.signal });
 - `'dragStart'` - Drag operation starts (requires `dragEvents: true`)
 - `'dragMove'` - Drag operation continues (requires `dragEvents: true`)
 - `'dragEnd'` - Drag operation ends (requires `dragEvents: true`)
+- `'created'` - Pin was created
+- `'placed'` - Unplaced pin was placed onto a scene
+- `'unplaced'` - Placed pin was removed from a scene but kept in storage
+- `'updated'` - Pin properties changed
+- `'deleted'` - Single pin was deleted
+- `'deletedAll'` - Bulk delete removed pins from a scene
+- `'deletedAllByType'` - Bulk delete removed pins of a specific type from a scene
 
 **Options**:
 - `pinId` (string, optional): handle events for a specific pin only
 - `moduleId` (string, optional): handle events for pins created by this module
 - `sceneId` (string, optional): scope to a specific scene
+- `type` (string, optional): scope to a specific pin type; also matches `deletedAllByType` events
 - `signal` (AbortSignal, optional): auto-remove handler on abort
 - `dragEvents` (boolean, optional): opt in to `dragStart`/`dragMove`/`dragEnd` if you need them
+
+For interaction events, the handler receives a `PinEvent`. For lifecycle events, the handler receives a `PinLifecycleEvent`. Single-pin lifecycle events include `pin`, while bulk delete events include summary fields such as `count` and `typeKey`.
+
+The legacy `blacksmith.pins.*` Foundry hooks remain available. Use `pins.on()` when you want module scoping, AbortSignal cleanup, and one consistent registration surface.
 
 **Throws**: 
 - `Error` if eventType is invalid
@@ -2152,4 +2191,3 @@ Pins can be moved by left-clicking and dragging. Only users with edit permission
 - Updates pin position in real-time
 - Saves final position on drag end
 - Fires `dragStart`, `dragMove`, and `dragEnd` events (requires `dragEvents: true` in handler options)
-
