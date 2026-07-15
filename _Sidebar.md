@@ -19,6 +19,7 @@
 * [API Window][api-window]
 * [API Request Roll][api-requestroll]
 * [API Campaign][api-campaign]
+* [API Compendiums][api-compendiums]
 * [API OpenAI - DEPRECATED][api-openai]
 * [API Supplement][api-supplement]
 
@@ -47,6 +48,7 @@
 [api-window]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Window
 [api-requestroll]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Request-Roll
 [api-campaign]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Campaign
+[api-compendiums]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Compendiums
 [api-openai]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API-OpenAI
 [api-supplement]: https://github.com/Drowbe/coffee-pub-blacksmith/wiki/API:-Migration-Supplement
 
