@@ -495,5 +495,5 @@ console.log('Hook registration result:', hookResult);
 
 # **Related Documentation**
 
-- **API Core** - General integration setup, module registration, and other APIs
+- **[API Core](api-core)** - General integration setup, module registration, and other APIs
 - **[Architecture Hook Manager](architecture-hookmanager)** - Internal architecture (for Blacksmith developers)

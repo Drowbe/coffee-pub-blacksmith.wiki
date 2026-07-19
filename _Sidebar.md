@@ -6,6 +6,7 @@
 - [Canvas](api-canvas)
 - [Chatcards](api-chatcards)
 - [Compendiums](api-compendiums)
+- [Core](api-core)
 - [Create journal entry](api-create-journal-entry)
 - [Gmnotes](api-gmnotes)
 - [Hookmanager](api-hookmanager)

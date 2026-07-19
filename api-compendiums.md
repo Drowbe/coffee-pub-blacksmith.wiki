@@ -217,4 +217,4 @@ await c.resolveMany(['Goblin', 'Orc', 'Nothing Here'], 'actor');
 ## Related
 
 - [api-campaign](api-campaign) — campaign context, party roster, rulebook compendiums
-- api-core — registration and the `BLACKSMITH` constants object
+- [api-core](api-core) — registration and the `BLACKSMITH` constants object

@@ -339,7 +339,7 @@ await drawing.delete(); // Not just drawing.visible = false
 
 ## Related Documentation
 
-- **Core API** - Blacksmith's shared utilities and constants
+- **[Core API](api-core)** - Blacksmith's shared utilities and constants
 - Canvas layer implementation: `scripts/canvas-layer.js`
 
 ## Quick check
