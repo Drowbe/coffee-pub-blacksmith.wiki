@@ -10,9 +10,12 @@
 - [Create journal entry](api-create-journal-entry)
 - [Gmnotes](api-gmnotes)
 - [Hookmanager](api-hookmanager)
+- [Menubar](api-menubar)
 - [Pins](api-pins)
 - [Requestroll](api-requestroll)
+- [Sockets](api-sockets)
 - [Stats](api-stats)
+- [Toast](api-toast)
 - [Toolbar](api-toolbar)
 - [Window](api-window)
 
