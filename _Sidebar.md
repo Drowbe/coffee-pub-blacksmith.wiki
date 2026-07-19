@@ -1,5 +1,6 @@
 ### Getting started
 - [Home](Home)
+- [Known issues](known-issues)
 
 ### API
 - [Campaign](api-campaign)
