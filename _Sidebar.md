@@ -20,9 +20,11 @@
 - [Window](api-window)
 
 ### Architecture
+- [Blacksmith](architecture-blacksmith)
 - [Chatcards](architecture-chatcards)
 - [Hookmanager](architecture-hookmanager)
 - [Pins](architecture-pins)
 - [Rolls](architecture-rolls)
 - [Token naming](architecture-token-naming)
 - [Window](architecture-window)
+- [Xp](architecture-xp)
