@@ -32,5 +32,6 @@
 - [Tags](architecture-tags)
 - [Toast](architecture-toast)
 - [Token naming](architecture-token-naming)
+- [Toolbarmanager](architecture-toolbarmanager)
 - [Window](architecture-window)
 - [Xp](architecture-xp)
