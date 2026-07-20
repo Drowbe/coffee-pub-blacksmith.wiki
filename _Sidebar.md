@@ -35,3 +35,9 @@
 - [Toolbarmanager](architecture-toolbarmanager)
 - [Window](architecture-window)
 - [Xp](architecture-xp)
+
+### Design system
+- [Tokens](design-tokens)
+- [Components](design-components)
+- [Patterns](design-patterns)
+- [Extending](design-extending)
