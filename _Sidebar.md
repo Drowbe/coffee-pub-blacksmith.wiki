@@ -27,6 +27,7 @@
 - [Hookmanager](architecture-hookmanager)
 - [Pins](architecture-pins)
 - [Rolls](architecture-rolls)
+- [Socketmanager](architecture-socketmanager)
 - [Token naming](architecture-token-naming)
 - [Window](architecture-window)
 - [Xp](architecture-xp)
