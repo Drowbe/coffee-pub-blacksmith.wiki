@@ -16,6 +16,7 @@
 - [Requestroll](api-requestroll)
 - [Sockets](api-sockets)
 - [Stats](api-stats)
+- [Tags](api-tags)
 - [Toast](api-toast)
 - [Toolbar](api-toolbar)
 - [Window](api-window)
