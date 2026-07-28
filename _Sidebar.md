@@ -26,6 +26,7 @@
 ### Architecture
 - [Blacksmith](architecture-blacksmith)
 - [Chatcards](architecture-chatcards)
+- [Gmnotes](architecture-gmnotes)
 - [Hookmanager](architecture-hookmanager)
 - [Pins](architecture-pins)
 - [Rolls](architecture-rolls)
