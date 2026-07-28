@@ -7,7 +7,7 @@
 - [Canvas](api-canvas)
 - [Chatcards](api-chatcards)
 - [Compendiums](api-compendiums)
-- [Effects](api-effects)
+- [Active Effects](api-effects)
 - [Core](api-core)
 - [Create journal entry](api-create-journal-entry)
 - [Gmnotes](api-gmnotes)
