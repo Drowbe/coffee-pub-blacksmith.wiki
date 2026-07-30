@@ -8,6 +8,8 @@
 - [Chatcards](api-chatcards)
 - [Compendiums](api-compendiums)
 - [Dialog](api-dialog)
+- [Entity list](api-entity-list)
+- [Quantity split](api-quantity-split)
 - [Active Effects](api-effects)
 - [Core](api-core)
 - [Create journal entry](api-create-journal-entry)
