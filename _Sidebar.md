@@ -29,6 +29,7 @@
 ### Architecture
 - [Blacksmith](architecture-blacksmith)
 - [Chatcards](architecture-chatcards)
+- [Combatbar](architecture-combatbar)
 - [Gmnotes](architecture-gmnotes)
 - [Hookmanager](architecture-hookmanager)
 - [Pins](architecture-pins)
@@ -36,6 +37,7 @@
 - [Stats](architecture-stats)
 - [Socketmanager](architecture-socketmanager)
 - [Tags](architecture-tags)
+- [Timers](architecture-timers)
 - [Toast](architecture-toast)
 - [Token naming](architecture-token-naming)
 - [Toolbarmanager](architecture-toolbarmanager)
