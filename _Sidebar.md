@@ -29,7 +29,7 @@
 ### Architecture
 - [Blacksmith](architecture-blacksmith)
 - [Chatcards](architecture-chatcards)
-- [Combatbar](architecture-combatbar)
+- [Encounter](architecture-encounter)
 - [Gmnotes](architecture-gmnotes)
 - [Hookmanager](architecture-hookmanager)
 - [Pins](architecture-pins)
