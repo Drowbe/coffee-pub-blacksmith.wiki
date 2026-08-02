@@ -32,6 +32,7 @@
 - [Encounter](architecture-encounter)
 - [Gmnotes](architecture-gmnotes)
 - [Hookmanager](architecture-hookmanager)
+- [Menubar](architecture-menubar)
 - [Pins](architecture-pins)
 - [Rolls](architecture-rolls)
 - [Stats](architecture-stats)
