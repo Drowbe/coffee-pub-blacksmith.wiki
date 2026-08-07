@@ -2,6 +2,9 @@
 - [Home](Home)
 - [Known issues](known-issues)
 
+### Guides
+- [dnd5e conditions](guide-dnd5e-conditions)
+
 ### API
 - [Campaign](api-campaign)
 - [Canvas](api-canvas)
@@ -27,6 +30,7 @@
 - [Window](api-window)
 
 ### Architecture
+- [Module ownership](architecture-ownership)
 - [Blacksmith](architecture-blacksmith)
 - [Chatcards](architecture-chatcards)
 - [Encounter](architecture-encounter)
