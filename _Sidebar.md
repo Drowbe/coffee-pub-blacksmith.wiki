@@ -26,6 +26,7 @@
 - [Stats](api-stats)
 - [Tags](api-tags)
 - [Toast](api-toast)
+- [Tokens](api-tokens)
 - [Toolbar](api-toolbar)
 - [Window](api-window)
 
@@ -44,6 +45,7 @@
 - [Tags](architecture-tags)
 - [Timers](architecture-timers)
 - [Toast](architecture-toast)
+- [Token interactions](architecture-token-interactions)
 - [Token naming](architecture-token-naming)
 - [Toolbarmanager](architecture-toolbarmanager)
 - [Window](architecture-window)
