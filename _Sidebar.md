@@ -14,6 +14,7 @@
 - [Entity list](api-entity-list)
 - [Quantity split](api-quantity-split)
 - [Active Effects](api-effects)
+- [Contextmenu](api-contextmenu)
 - [Core](api-core)
 - [Create journal entry](api-create-journal-entry)
 - [Gmnotes](api-gmnotes)
