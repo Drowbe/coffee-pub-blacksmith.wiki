@@ -56,6 +56,7 @@
 - [Tool windows](architecture-tool-windows)
 - [Toolbarmanager](architecture-toolbarmanager)
 - [Window](architecture-window)
+- [Worldclock](architecture-worldclock)
 - [Xp](architecture-xp)
 
 ### Design system
