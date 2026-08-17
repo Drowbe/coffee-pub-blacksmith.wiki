@@ -33,6 +33,7 @@
 - [Tokens](api-tokens)
 - [Toolbar](api-toolbar)
 - [Window](api-window)
+- [Worldclock](api-worldclock)
 
 ### Architecture
 - [Module ownership](architecture-ownership)
