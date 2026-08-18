@@ -46,6 +46,7 @@
 - [Menubar](architecture-menubar)
 - [Notes](architecture-notes)
 - [Pins](architecture-pins)
+- [Rest](architecture-rest)
 - [Rolls](architecture-rolls)
 - [Stats](architecture-stats)
 - [Socketmanager](architecture-socketmanager)
