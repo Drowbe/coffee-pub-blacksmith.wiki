@@ -21,6 +21,7 @@
 - [Gmnotes](api-gmnotes)
 - [Health](api-health)
 - [Hookmanager](api-hookmanager)
+- [Importer](api-importer)
 - [Inventory](api-inventory)
 - [Menubar](api-menubar)
 - [Notes](api-notes)
