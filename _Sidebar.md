@@ -41,6 +41,7 @@
 ### Architecture
 - [Module ownership](architecture-ownership)
 - [Blacksmith](architecture-blacksmith)
+- [Calendar](architecture-calendar)
 - [Chatcards](architecture-chatcards)
 - [Encounter](architecture-encounter)
 - [Gm request](architecture-gm-request)
