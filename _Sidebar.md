@@ -43,6 +43,7 @@
 - [Blacksmith](architecture-blacksmith)
 - [Calendar](architecture-calendar)
 - [Chatcards](architecture-chatcards)
+- [Compendiums](architecture-compendiums)
 - [Encounter](architecture-encounter)
 - [Gm request](architecture-gm-request)
 - [Gmnotes](architecture-gmnotes)
