@@ -5,23 +5,19 @@
 ### User guides
 - [Getting started](userguide-getting-started)
 
-### Global
-
-
 ### API
 - [Campaign](api-campaign)
 - [Canvas](api-canvas)
 - [Chatcards](api-chatcards)
 - [Compendiums](api-compendiums)
-- [Dialog](api-dialog)
-- [Entity list](api-entity-list)
-- [Quantity split](api-quantity-split)
-- [Active Effects](api-effects)
 - [Contextmenu](api-contextmenu)
 - [Core](api-core)
 - [Create journal entry](api-create-journal-entry)
-- [Gm request](api-gm-request)
+- [Dialog](api-dialog)
+- [Active Effects](api-effects)
+- [Entity list](api-entity-list)
 - [Geography](api-geography)
+- [Gm request](api-gm-request)
 - [Gmnotes](api-gmnotes)
 - [Health](api-health)
 - [Hookmanager](api-hookmanager)
@@ -31,6 +27,7 @@
 - [Notes](api-notes)
 - [Party](api-party)
 - [Pins](api-pins)
+- [Quantity split](api-quantity-split)
 - [Requestroll](api-requestroll)
 - [Rolls](api-rolls)
 - [Scene config](api-scene-config)
@@ -44,11 +41,11 @@
 - [Worldclock](api-worldclock)
 
 ### Architecture
-- [Module ownership](architecture-ownership)
 - [Blacksmith](architecture-blacksmith)
 - [Calendar](architecture-calendar)
 - [Chatcards](architecture-chatcards)
 - [Compendiums](architecture-compendiums)
+- [Effects](architecture-effects)
 - [Encounter](architecture-encounter)
 - [Gm request](architecture-gm-request)
 - [Gmnotes](architecture-gmnotes)
@@ -57,11 +54,12 @@
 - [Inventory](architecture-inventory)
 - [Menubar](architecture-menubar)
 - [Notes](architecture-notes)
+- [Module ownership](architecture-ownership)
 - [Pins](architecture-pins)
 - [Rest](architecture-rest)
 - [Rolls](architecture-rolls)
-- [Stats](architecture-stats)
 - [Socketmanager](architecture-socketmanager)
+- [Stats](architecture-stats)
 - [Tags](architecture-tags)
 - [Timers](architecture-timers)
 - [Toast](architecture-toast)
@@ -74,7 +72,7 @@
 - [Xp](architecture-xp)
 
 ### Design system
-- [Tokens](design-tokens)
 - [Components](design-components)
-- [Patterns](design-patterns)
 - [Extending](design-extending)
+- [Patterns](design-patterns)
+- [Tokens](design-tokens)
