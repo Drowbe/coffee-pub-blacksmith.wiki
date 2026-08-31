@@ -48,6 +48,7 @@
 - [Gm request](architecture-gm-request)
 - [Gmnotes](architecture-gmnotes)
 - [Hookmanager](architecture-hookmanager)
+- [Importer](architecture-importer)
 - [Inventory](architecture-inventory)
 - [Menubar](architecture-menubar)
 - [Notes](architecture-notes)
