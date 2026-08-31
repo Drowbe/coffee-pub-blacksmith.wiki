@@ -18,6 +18,7 @@
 - [Core](api-core)
 - [Create journal entry](api-create-journal-entry)
 - [Gm request](api-gm-request)
+- [Geography](api-geography)
 - [Gmnotes](api-gmnotes)
 - [Health](api-health)
 - [Hookmanager](api-hookmanager)
