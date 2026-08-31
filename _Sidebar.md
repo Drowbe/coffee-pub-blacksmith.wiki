@@ -29,6 +29,7 @@
 - [Pins](api-pins)
 - [Requestroll](api-requestroll)
 - [Rolls](api-rolls)
+- [Scene config](api-scene-config)
 - [Sockets](api-sockets)
 - [Stats](api-stats)
 - [Tags](api-tags)
