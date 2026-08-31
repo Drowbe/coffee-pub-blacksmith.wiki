@@ -2,6 +2,9 @@
 - [Home](Home)
 - [Known issues](known-issues)
 
+### User guides
+- [Getting started](userguide-getting-started)
+
 ### Primers
 - [dnd5e conditions](primer-dnd5e-conditions)
 - [Documentation standard](primer-documentation-standard)
