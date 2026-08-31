@@ -9,7 +9,7 @@ This document describes the **Window API**: how to build standard editor windows
 **Related docs:**
 - **documentation/architecture/architecture-window.md** — Internal architecture (zone contract, registry, base class).
 - **documentation/applicationv2-window/guidance-applicationv2.md** — How to build an Application V2 window (Handlebars, PARTS, delegation, scroll).
-- **documentation/applicationv2-window/README.md** and **example-window.hbs** / **example-window.js** — Copy-paste example.
+- A working example window ships in the `coffee-pub-prototype` module, as loadable code rather than a copy-paste block.
 
 ---
 
@@ -80,7 +80,7 @@ Windows that follow the Blacksmith contract use up to **five zones**. Only **Bod
 | **Body** | Yes | Scrollable area; **you inject your content here** (forms, lists, grids, etc.). |
 | **Action bar** | Optional | Bottom bar: secondary left, primary right. |
 
-See **documentation/applicationv2-window/blacksmith-windows-zones.webp** for the layout diagram and **window-samples.png** for real-window variability.
+See [the zone diagram](https://raw.githubusercontent.com/Drowbe/coffee-pub-blacksmith/master/documentation/assets/primer-applicationv2-zones.webp) for the layout and [real windows](https://raw.githubusercontent.com/Drowbe/coffee-pub-blacksmith/master/documentation/assets/primer-applicationv2-samples.png) for how much the combinations vary.
 
 ---
 
@@ -657,7 +657,7 @@ static get DEFAULT_OPTIONS() {
 
 ### 1. Build Your Window (Application V2)
 
-Follow **documentation/applicationv2-window/guidance-applicationv2.md** to create an Application V2 window: `HandlebarsApplicationMixin(ApplicationV2)`, PARTS, `getData`, document-level delegation, scroll save/restore. Use **example-window.hbs** and **example-window.js** as a starting point; include only the zones you need (option bar, header, body, action bar).
+Follow **documentation/applicationv2-window/guidance-applicationv2.md** to create an Application V2 window: `HandlebarsApplicationMixin(ApplicationV2)`, PARTS, `getData`, document-level delegation, scroll save/restore. The `coffee-pub-prototype` module carries a working example window to start from; include only the zones you need (option bar, header, body, action bar).
 
 ### 2. Access the API
 

@@ -2,8 +2,9 @@
 - [Home](Home)
 - [Known issues](known-issues)
 
-### Guides
-- [dnd5e conditions](guide-dnd5e-conditions)
+### Primers
+- [dnd5e conditions](primer-dnd5e-conditions)
+- [Documentation standard](primer-documentation-standard)
 
 ### API
 - [Campaign](api-campaign)
