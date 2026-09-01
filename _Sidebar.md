@@ -5,6 +5,10 @@
 ### User guides
 - [Getting started](userguide-getting-started)
 
+### Global
+- [dnd5e conditions](global-dnd5e-conditions)
+- [Documentation standard](global-documentation-standard)
+
 ### API
 - [Campaign](api-campaign)
 - [Canvas](api-canvas)
