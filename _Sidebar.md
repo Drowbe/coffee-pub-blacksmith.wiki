@@ -9,6 +9,7 @@
 - [Ai assistance](global-ai-assistance)
 - [dnd5e conditions](global-dnd5e-conditions)
 - [Documentation standard](global-documentation-standard)
+- [Token actor identity](global-token-actor-identity)
 
 ### API
 - [Campaign](api-campaign)
