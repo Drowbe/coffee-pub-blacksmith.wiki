@@ -8,6 +8,7 @@
 ### Global
 - [Ai assistance](global-ai-assistance)
 - [Applicationv2 traps](global-applicationv2-traps)
+- [CSS traps](global-css-traps)
 - [dnd5e conditions](global-dnd5e-conditions)
 - [Documentation standard](global-documentation-standard)
 - [Token actor identity](global-token-actor-identity)
