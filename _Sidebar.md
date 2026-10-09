@@ -4,6 +4,7 @@
 
 ### User guides
 - [Getting started](userguide-getting-started)
+- [Pins](userguide-pins)
 
 ### Global
 - [Ai assistance](global-ai-assistance)
