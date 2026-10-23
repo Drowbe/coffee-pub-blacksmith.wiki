@@ -53,6 +53,7 @@
 ### Architecture
 - [Blacksmith](architecture-blacksmith)
 - [Calendar](architecture-calendar)
+- [Canvas pick](architecture-canvas-pick)
 - [Chatcards](architecture-chatcards)
 - [Compendiums](architecture-compendiums)
 - [Effects](architecture-effects)
