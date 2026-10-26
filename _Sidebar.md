@@ -71,6 +71,7 @@
 - [Rest](architecture-rest)
 - [Rolls](architecture-rolls)
 - [Socketmanager](architecture-socketmanager)
+- [Stage manager](architecture-stage-manager)
 - [Stats](architecture-stats)
 - [Tags](architecture-tags)
 - [Timers](architecture-timers)
