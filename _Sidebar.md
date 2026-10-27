@@ -15,6 +15,7 @@
 - [Token actor identity](global-token-actor-identity)
 
 ### API
+- [Away](api-away)
 - [Campaign](api-campaign)
 - [Canvas](api-canvas)
 - [Chatcards](api-chatcards)
@@ -51,6 +52,7 @@
 - [Worldclock](api-worldclock)
 
 ### Architecture
+- [Away](architecture-away)
 - [Blacksmith](architecture-blacksmith)
 - [Calendar](architecture-calendar)
 - [Canvas pick](architecture-canvas-pick)
