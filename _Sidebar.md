@@ -58,6 +58,7 @@
 - [Canvas pick](architecture-canvas-pick)
 - [Chatcards](architecture-chatcards)
 - [Compendiums](architecture-compendiums)
+- [Delegation](architecture-delegation)
 - [Effects](architecture-effects)
 - [Encounter](architecture-encounter)
 - [Equiplocations](architecture-equiplocations)
