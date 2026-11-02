@@ -16,6 +16,7 @@
 
 ### API
 - [Away](api-away)
+- [Callout](api-callout)
 - [Campaign](api-campaign)
 - [Canvas](api-canvas)
 - [Chatcards](api-chatcards)
@@ -55,6 +56,7 @@
 - [Away](architecture-away)
 - [Blacksmith](architecture-blacksmith)
 - [Calendar](architecture-calendar)
+- [Callout](architecture-callout)
 - [Canvas pick](architecture-canvas-pick)
 - [Chatcards](architecture-chatcards)
 - [Compendiums](architecture-compendiums)
