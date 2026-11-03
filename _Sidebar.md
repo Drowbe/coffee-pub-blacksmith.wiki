@@ -40,6 +40,7 @@
 - [Party](api-party)
 - [Pins](api-pins)
 - [Quantity split](api-quantity-split)
+- [Regions](api-regions)
 - [Requestroll](api-requestroll)
 - [Rolls](api-rolls)
 - [Scene config](api-scene-config)
